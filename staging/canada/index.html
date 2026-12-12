@@ -687,6 +687,16 @@ input[type=range]:focus-visible { outline: 2px solid var(--hot); outline-offset:
 
 /* deep mode: how many questions a topic tile will ask */
 .pk-q { margin-left: 0.45rem; font-size: var(--t-xs); font-weight: 700; opacity: 0.6; }
+
+/* Doug, Thursday 10 December 2026: "Landing Page. Needs a graphic. A map???"
+   The graphic IS the map, from the same geometry the ranking uses: every place
+   the app scores as a dot, one pin with the question on it. No illustration. */
+.beta { display: inline-block; vertical-align: middle; margin-left: 0.35em;
+  font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  line-height: 1; padding: 0.3em 0.45em; color: var(--signal); border: 1px solid var(--signal); }
+.landmap { display: block; width: 100%; height: 220px; margin: 0 0 0.6rem; }
+.sheet:not([data-screen="pick"]) .landmap { display: none; }
+@media (max-width: 760px) { .landmap { height: 150px; } .beta { font-size: 0.62rem; } }
 </style>
 
 <!--
@@ -709,7 +719,7 @@ review, the verdict, and DESIGN.md
 <div style="background:#B33A1E;color:#fff;font:600 12px/1.35 system-ui,sans-serif;padding:7px 14px;text-align:center;letter-spacing:.02em">STAGING &middot; work in progress, may be rough &middot; <a href="../../canada/" style="color:#fff">the stable version is here &rarr;</a></div><div class="sheet" id="sheetRoot" data-screen="pick">
   <header class="head">
     <div class="head-main">
-      <h1>Where <i>U</i> Belong</h1>
+      <h1>Where <i>U</i> Belong <span class="beta">Beta</span></h1>
       <p class="lede" id="lede"><span class="lede-a">Every best-places list picks the weights.
       This one asks <em>you</em>.</span><span class="lede-b"> Say what matters and it re-ranks
       all <b>710 places in Canada</b> against your answer.</span></p>
@@ -728,6 +738,7 @@ review, the verdict, and DESIGN.md
 
     <!-- 1. what matters. nothing else on screen. -->
     <section class="scr" data-scr="pick">
+      <canvas class="landmap" id="landmap" aria-hidden="true"></canvas>
       <div class="step-head">
         <h2 id="pkTitle">What matters to you?</h2>
         <p class="step-sub" id="pkcount"></p>
@@ -801,7 +812,7 @@ review, the verdict, and DESIGN.md
         <p class="g-say">Tap what matters.<br>Up to five.</p>
         <div class="g-tiles">
           <span class="g-t on"><i>1</i>Weather</span>
-          <span class="g-t on"><i>2</i>Money and work</span>
+          <span class="g-t on"><i>2</i>Affordability</span>
           <span class="g-t on"><i>3</i>Size and location</span>
           <span class="g-t">Politics</span>
           <span class="g-t">The people</span>
@@ -812,7 +823,7 @@ review, the verdict, and DESIGN.md
         <p class="g-say">Whatever you tap first<br>counts most.</p>
         <div class="g-bars">
           <span class="g-b"><b>Weather</b><i style="width:100%;background:var(--fit-4)"></i></span>
-          <span class="g-b"><b>Money and work</b><i style="width:70%;background:var(--fit-3)"></i></span>
+          <span class="g-b"><b>Affordability</b><i style="width:70%;background:var(--fit-3)"></i></span>
           <span class="g-b"><b>Size and location</b><i style="width:60%;background:var(--fit-2)"></i></span>
         </div>
       </div>
@@ -923,6 +934,26 @@ const near = (x, t, tol) => x == null ? null : clamp(1 - Math.abs(x - t) / tol, 
 const swingOf = (p) => { const a = cv(p, 'tmean', '7'), b = cv(p, 'tmean', '1');
   return (a == null || b == null) ? null : a - b; };
 const LIVED_N = DATA.filter((p) => p.lived).length;   // researched places, live count
+/* Doug, Thursday 10 December 2026: "Is the Temperature you used for the USA in
+   Fahrenheit or Celsius?" It was Celsius in both countries. The data and the
+   scoring stay Celsius; only what a US reader sees is Fahrenheit. */
+const US_F = CFG.cc === 'US';
+const tF = (c) => US_F ? Math.round(c * 9 / 5 + 32) : c;    // a temperature
+const dF = (d) => US_F ? d * 9 / 5 : d;                     // a gap between two
+const DEG = US_F ? '°F' : '°C';
+/* where a place sits among all of them, 0 to 1. Pay and prices are in different
+   currencies on each side of the border, so a percentile is the only honest
+   common scale. */
+const pctRank = (vals) => {
+  const s = vals.filter((x) => x != null && Number.isFinite(x)).sort((a, b) => a - b);
+  return (x) => { if (x == null || !s.length) return null;
+    let lo = 0, hi = s.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (s[m] < x) lo = m + 1; else hi = m; }
+    return lo / Math.max(1, s.length - 1); }; };
+const ratioOf = (p) => (p.cost && p.cost.home_price && p.cost.median_hh_income)
+  ? p.cost.home_price / p.cost.median_hh_income : null;
+const RATIO_P = pctRank(DATA.map(ratioOf));
+const PAY_P = pctRank(DATA.map((p) => p.cost ? p.cost.median_hh_income : null));
 
 /* "Longueuil is 30%" leaves out what the 30% are. */
 const LANGCA_NOUN = { punjabi: 'Punjabi', mandarin: 'Mandarin', cantonese: 'Cantonese',
@@ -942,9 +973,9 @@ const Q_ALL = [
   {
     id: 'winter', g: 'Climate', label: 'Winter', col: 'Jan', hint: 'The January you want to wake up in.',
     kind: 'range', min: -26, max: 6, step: 1, nudge: 2, def: -5, w: 2,
-    fmt: (v) => `${v > 0 ? '+' : ''}${v}°`, ends: ['Deep freeze', 'No winter'],
+    fmt: (v) => US_F ? `${tF(v)}°F` : `${v > 0 ? '+' : ''}${v}°`, ends: ['Deep freeze', 'No winter'],
     score: (p, v) => near(cv(p, 'tmean', '1'), v, 16),
-    show: (p) => { const x = cv(p, 'tmean', '1'); return x == null ? null : [x.toFixed(1), '°']; },
+    show: (p) => { const x = cv(p, 'tmean', '1'); return x == null ? null : [US_F ? String(tF(x)) : x.toFixed(1), '°']; },
   },
   {
     /* Doug's own scale, "How uncomfortable is it for you when the day becomes
@@ -969,13 +1000,14 @@ const Q_ALL = [
                h4: 1 - 0.8 * s, h5: clamp(1 - 1.3 * s, 0, 1) }[v]; },
     show: (p) => { if (CFG.cc === 'CA') { const h = cv(p, 'humidex30');
         return h == null ? null : [Math.round(h), 'd']; }
-      const t = cv(p, 'tmax', '7'); return t == null ? null : [t.toFixed(0), '°']; },
+      const t = cv(p, 'tmax', '7'); return t == null ? null : [String(tF(t)), '°']; },
     sent: (v) => CFG.cc === 'CA' ? `gets <b>${v[0]} muggy days</b> a year`
       : `has July highs around <b>${v[0]}°</b>`,
   },
   {
     id: 'swing', g: 'Climate', label: 'Seasons', col: 'Swing',
-    hint: 'The gap between January and July. Ottawa swings 31°, Victoria 10°.',
+    hint: US_F ? 'The gap between January and July. Ottawa swings 56°F, Victoria 18°F.'
+      : 'The gap between January and July. Ottawa swings 31°, Victoria 10°.',
     ask: 'How important is it to have the same temperature all year round?',
     kind: 'opts', def: 'big', w: 1,
     opts: [['big',"I don\u2019t care at all. Bring on four real seasons."],
@@ -985,7 +1017,7 @@ const Q_ALL = [
            ['mild','I much prefer the same weather all year.']],
     score: (p, v) => { const s = swingOf(p); if (s == null) return null;
       return near(s, { big: 34, bigish: 28, mid: 22, mildish: 16, mild: 11 }[v], 12); },
-    show: (p) => { const s = swingOf(p); return s == null ? null : [s.toFixed(0), '°']; },
+    show: (p) => { const s = swingOf(p); return s == null ? null : [dF(s).toFixed(0), '°']; },
   },
   {
     id: 'rain', g: 'Climate', label: 'Rain and snow', col: 'Rain', hint: 'Total precipitation in a year.',
@@ -1545,6 +1577,40 @@ const Q_ALL = [
       const m = x.reduce((a,b)=>a+b,0) / x.length;
       return [(m > 0 ? '+' : '') + m.toFixed(1), '']; },
   },
+  /* Doug, Thursday 10 December 2026: money and work become two topics, and
+     affordability matters more in 2027 for "younger, unattached people", the ones
+     who can actually choose to move. They mostly rent, so rent is asked on its
+     own. These sit at the END of the list on purpose: a shared link names each
+     answer by its position here, so a question added in the middle would quietly
+     rewrite every link already sent. */
+  {
+    id: 'rent', g: 'The place', label: 'Rent budget', col: 'Rent',
+    hint: CFG.cc === 'CA' ? 'What you could pay a month. Compared with the median rent there, 2021 Census.'
+      : 'What you could pay a month. Compared with the median rent there, American Community Survey.',
+    kind: 'range', min: 500, max: 3500, step: 50, nudge: 100, def: 1500, w: 0,
+    fmt: (v) => `$${v.toLocaleString('en')}`, ends: ['$500 a month', '$3,500'],
+    score: (p, v) => { const r = p.cost ? p.cost.rent_2br : null; if (r == null) return null;
+      return r <= v ? clamp(0.6 + 0.4 * (1 - r / v), 0, 1) : clamp(0.6 * (1 - (r - v) / v), 0, 0.6); },
+    show: (p) => (p.cost && p.cost.rent_2br) ? [Math.round(p.cost.rent_2br).toLocaleString('en'), ''] : null,
+    sent: (v) => `rents for about <b>$${v[0]}</b> a month`,
+  },
+  {
+    id: 'stretch', g: 'The place', label: 'Pay that can buy a home', col: 'Stretch',
+    hint: 'A typical home there, divided by what a typical household there earns. The lower it is, the further local pay goes.',
+    kind: 'flag', def: 1, w: 0, want: 'Somewhere a normal paycheque can buy a home',
+    score: (p) => { const r = ratioOf(p); return r == null ? null : 1 - RATIO_P(r); },
+    show: (p) => { const r = ratioOf(p); return r == null ? null : [r.toFixed(1), '\u00d7']; },
+    sent: (v) => `has homes at <b>${v[0]} times</b> what a household earns`,
+  },
+  {
+    id: 'pay', g: 'Life there', label: 'Good local pay', col: 'Pay',
+    hint: CFG.cc === 'CA' ? 'What a typical household there earns in a year. 2021 Census.'
+      : 'What a typical household there earns in a year. American Community Survey.',
+    kind: 'flag', def: 1, w: 0, want: 'Somewhere people earn well',
+    score: (p) => PAY_P(p.cost ? p.cost.median_hh_income : null),
+    show: (p) => (p.cost && p.cost.median_hh_income) ? [fmtNum(p.cost.median_hh_income), ''] : null,
+    sent: (v) => `has households earning about <b>$${v[0]}</b>`,
+  },
 ];
 
 
@@ -1555,10 +1621,10 @@ const Q = Q_ALL.filter((q) => !q.cc || q.cc.includes(CFG.cc));
 /* what each column of the plate actually is, in words, on hover and on the
    help strip. an abbreviation nobody can expand is not a label. */
 const COLHELP = {
-  winter:  ['Average January temperature', '°C', CFG.sources.climate],
+  winter:  ['Average January temperature', DEG, CFG.sources.climate],
   summer:  CFG.cc === 'CA' ? ['Days a year with humidex over 30', 'days', CFG.sources.climate]
-           : ['Average July afternoon high', '°C', CFG.sources.climate],
-  swing:   ['How far the year swings, July mean minus January mean', '°C', CFG.sources.climate],
+           : ['Average July afternoon high', DEG, CFG.sources.climate],
+  swing:   ['How far the year swings, July mean minus January mean', DEG, CFG.sources.climate],
   rain:    ['Total precipitation in a year', 'mm', CFG.sources.climate],
   snow:    ['Snow that falls in a year', 'cm', CFG.sources.climate],
   sun:     ['Hours of bright sunshine in a year', 'h', CFG.sources.climate],
@@ -1585,6 +1651,9 @@ const COLHELP = {
   faith:   ['Share of residents in the community you picked', '%', CFG.sources.religion],
   worship: ['Places of worship of the faith you picked, within a 15km drive', '', 'OpenStreetMap'],
   mood:    ['How residents sound about the place, -2 to +2', '', 'Forums, local news and blogs. Only where researched.'],
+  rent:    ['Median monthly rent', '$', CFG.sources.census],
+  stretch: ['A typical home, divided by a typical household income', 'times', CFG.sources.census],
+  pay:     ['Median household income', '$', CFG.sources.census],
 };
 
 const SHORT = { winter:'the winter', summer:'the summers', snow:'the snow', sun:'the sun',
@@ -1599,7 +1668,7 @@ const SHORT = { winter:'the winter', summer:'the summers', snow:'the snow', sun:
   ski:'the skiing', langca:'your language', net:'the internet',
   hazard:'the safety from disasters', quake:'the quiet ground', dog:'somewhere for a dog', arts:'the arts scene',
   food:'the local food', learn:'the libraries', health:'the healthcare',
-  volunteer:'somewhere to pitch in',
+  volunteer:'somewhere to pitch in', rent:'the rent', stretch:'what pay can buy', pay:'the pay',
 };
 /* Lowercasing "Rail I can actually use" for mid-sentence use printed the pronoun
    as "i". Nothing else in English is a bare lowercase "i", so put it back. */
@@ -1616,7 +1685,8 @@ const PICKLABEL = { winter:'Winter', summer:'Heat and humidity', swing:'Seasons'
   french:'French', mood:'What locals say', kids:'Kids around', single:'Single people',
   gender:'Gender balance', faith:'Faith community', worship:'Faith community',
   water:'Near a body of water',
-  pitches:'Soccer pitches', sports:'Pro sports', transit:'Getting around' };
+  pitches:'Soccer pitches', sports:'Pro sports', transit:'Getting around',
+  rent:'Rent', stretch:'Pay vs home prices', pay:'Local pay' };
 const listify = (a) => a.length < 2 ? (a[0]||'') : a.slice(0,-1).join(', ') + ' and ' + a[a.length-1];
 function fmtNum(n) {
   if (n == null) return NA;
@@ -1652,7 +1722,10 @@ const TOPICS = [
   ['air', 'Air, sun and natural risk', ['smoke', 'sun', 'hazard', 'quake']],
   ['place', 'Size and location', ['size', 'prox', 'water', 'growth']],
   ['around', 'Getting around', ['transit', 'commute']],
-  ['money', 'Money and work', ['cost', 'jobs', 'net']],
+  /* Doug, Thursday 10 December 2026: "Separate money and work into 2 choices.
+     Affordability and work/employment opportunities." */
+  ['afford', 'Affordability', ['cost', 'rent', 'stretch']],
+  ['work', 'Work and jobs', ['jobs', 'pay', 'net']],
   ['outdoors', 'Outdoors and sports', ['ski', 'pitches', 'sports', 'active', 'dog']],
   ['culture', 'Culture and healthy living', ['arts', 'food', 'learn', 'health', 'volunteer']],
   ['people', 'The people', ['mix', 'age', 'kids', 'faith', 'worship']],
@@ -1669,6 +1742,16 @@ const pickedTopics = () => { const out = [];
 const MAX_Q = DEEP ? MAX_PICKS * 5 : MAX_PICKS;
 const state = {};
 let picks = [];
+/* Doug, Thursday 10 December 2026: "we need to have the users spend approximately
+   one minute or 2 to answer questions. This is psychological. If they don't have
+   to spend too much time, the perceived value is lower." In deep mode the yes/no
+   items (skiing, the arts, local pay...) used to count silently with no screen.
+   Now each one asks how much it matters, which is also a real answer: "A must"
+   doubles its share of the topic, "Don't count it" drops it, so a topic picked
+   for the skiing no longer scores you on dog parks you never wanted. */
+const IMP = [['nice', 'Nice to have'], ['must', 'A must for me'], ['skip', 'Don\u2019t count it']];
+const IMP_W = { nice: 1, must: 2, skip: 0 };
+if (DEEP) Q.forEach((q) => { if (q.kind === 'flag') q.def = 'nice'; });
 Q.forEach((q) => { state[q.id] = q.def; });
 let selected = null;
 let showAll = false;
@@ -1679,7 +1762,7 @@ let query = '';   // the "find a place" filter. keeps each place's true rank.
 const encodeState = () => picks.map((id) => {
   const q = Q.find((x) => x.id === id);
   const v = q.kind === 'range' ? String(state[id])
-          : q.kind === 'flag' ? '0'
+          : q.kind === 'flag' ? String(Math.max(0, IMP.findIndex((o) => o[0] === state[id])))
           : String(q.opts.findIndex((o) => o[0] === state[id]));
   return Q.indexOf(q) + '.' + v;
 }).join('_');
@@ -1695,6 +1778,9 @@ function decodeState(s) {
       if (q.kind === 'range') {
         const n = +val; if (!Number.isFinite(n)) throw 0;
         state[q.id] = clamp(n, q.min, q.max);
+      } else if (q.kind === 'flag') {
+        // links from before the importance question carry 0, which is "Nice to have"
+        const o = IMP[+val]; state[q.id] = o ? o[0] : 'nice';
       } else if (q.kind === 'opts') {
         // A link made before a question changed shape keeps its pick and falls back
         // to the default answer, rather than the whole link failing to open.
@@ -1799,7 +1885,10 @@ const wOf = (id) => {
   if (!picks.includes(id)) return 0;
   if (DEEP) { const ts = pickedTopics(), t = topicOf(id), ti = ts.indexOf(t);
     if (ti < 0) return 0;
-    return (RANK_W[ti] || 0) / picks.filter((x) => topicOf(x) === t).length; }
+    const m = (x) => { const qq = Q.find((y) => y.id === x);
+      return qq && qq.kind === 'flag' ? (IMP_W[state[x]] ?? 1) : 1; };
+    const tot = picks.filter((x) => topicOf(x) === t).reduce((a, x) => a + m(x), 0);
+    return tot ? (RANK_W[ti] || 0) * m(id) / tot : 0; }
   return RANK_W[picks.indexOf(id)] || 0; };
 
 function scoreAll() {
@@ -2340,7 +2429,7 @@ function verdict() {
      says nothing and Doug read exactly that, so a question with a value that cannot
      carry the sentence on its own supplies `sent`: the whole predicate, verb and
      unit included, because half of these want "has" or "costs", not "is". */
-  const rows = picks.map((id, i) => {
+  const rows = picks.filter((id) => wOf(id) > 0).map((id, i) => {   // "Don't count it" answers drop out
     const q = Q.find((x) => x.id === id);
     // the badge is the rank you gave it: in deep mode that is the topic's rank,
     // so Winter and Heat both read 1 under Weather, not 1 and 2. Only rows with
@@ -2474,6 +2563,7 @@ function detailHTML(r) {
   const p = r.p, L = p.lived || {}, st = (p.stations_used||{}).tmean;
   const row = (k,v,u) => `<div class="drow"><span>${k}</span><b>${v}${u?`<span class="u"> ${u}</span>`:''}</b></div>`;
   const s = (el,m) => { const x = cv(p,el,m); return x == null ? NA : Math.round(x); };
+  const sT = (m) => { const x = cv(p,'tmean',m); return x == null ? NA : US_F ? tF(x) : Math.round(x); };
   const quotes = (L.quotes||[]).slice(0,2).map((q) =>
     `<p class="quote">“${q.quote}”<cite><a href="${q.source_url}" target="_blank" rel="noopener">${
       new URL(q.source_url).hostname.replace('www.','')}</a></cite></p>`).join('');
@@ -2485,7 +2575,7 @@ function detailHTML(r) {
     <div>
       <p class="dh">Climate</p>
       <canvas class="ribbon" data-rib></canvas>
-      <div class="rib-k"><span>Mean monthly temperature</span><span>${s('tmean','1')}° to ${s('tmean','7')}°</span></div>
+      <div class="rib-k"><span>Mean monthly temperature</span><span>${sT('1')}° to ${sT('7')}°</span></div>
       ${row('Snow', s('snow'), 'cm/yr')}
       ${row('Precipitation', s('precip'), 'mm/yr')}
       ${row('Sun', s('sun'), 'h/yr')}
@@ -2715,7 +2805,41 @@ let exView = 'list';        // list | map | table
    (skiing, pro sports, the arts...) still count, but they get no screen of their
    own: five screens of "nothing to set here" read as broken. A topic that is all
    flags asks nothing and goes straight into the score. */
-const askList = () => DEEP ? picks.filter((id) => (Q.find((q) => q.id === id) || {}).kind !== 'flag') : picks;
+const askList = () => picks;   // every pick gets a screen now, flags included (see IMP)
+
+
+/* the landing map: the country, every place it ranks as a dot, and a pin
+   asking the question. Drawn from MAPGEO and DATA, nothing invented. */
+function drawLanding() {
+  const c = $('#landmap'); if (!c || !c.clientWidth) return;
+  const dpr = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+  const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+  const k = Math.min(W / 1000, H / MAPGEO.height), ox = (W - 1000 * k) / 2;
+  x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip(); x.translate(ox, 0);
+  x.beginPath();
+  for (const rings of Object.values(MAPGEO.prov)) for (const rg of rings) {
+    rg.forEach(([px, py], i) => i ? x.lineTo(px * k, py * k) : x.moveTo(px * k, py * k));
+    x.closePath(); }
+  x.fillStyle = css('--stock-2'); x.fill();
+  x.strokeStyle = css('--rule-2'); x.lineWidth = 0.8; x.stroke();
+  x.fillStyle = css('--fit-1'); x.globalAlpha = 0.55;
+  const pts = DATA.filter((p) => p.x != null && p.y != null);
+  for (const p of pts) { x.beginPath(); x.arc(p.x * k, p.y * k, 1.3, 0, 6.284); x.fill(); }
+  x.globalAlpha = 1;
+  // the pin sits where people actually live: the median place
+  const med = (a) => a.slice().sort((m, n) => m - n)[a.length >> 1];
+  const px = med(pts.map((p) => p.x)) * k, py = med(pts.map((p) => p.y)) * k;
+  const r = Math.max(13, Math.min(22, H * 0.1));
+  x.beginPath(); x.moveTo(px, py);
+  x.lineTo(px - r * 0.62, py - r * 1.25); x.lineTo(px + r * 0.62, py - r * 1.25); x.closePath();
+  x.fillStyle = css('--signal'); x.fill();
+  x.beginPath(); x.arc(px, py - r * 1.6, r, 0, 6.284); x.fill();
+  x.fillStyle = '#FFFFFF'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = `700 ${Math.round(r * 1.35)}px 'Radio Canada', sans-serif`;
+  x.fillText('?', px, py - r * 1.55);
+  x.restore();
+}
 
 function goTo(s) {
   screen = s;
@@ -2725,7 +2849,7 @@ function goTo(s) {
     else if (!askList().length) { screen = 'result'; root.dataset.screen = 'result'; }
     else askIdx = clamp(askIdx, 0, askList().length - 1);
   }
-  if (screen === 'pick') buildPicker();
+  if (screen === 'pick') { buildPicker(); requestAnimationFrame(drawLanding); }
   if (screen === 'ask') buildAsk();
   actionbar();
   render();
@@ -2851,6 +2975,9 @@ function controlHTML(q) {
       <button class="step" type="button" data-step="${q.id}" data-dir="1" aria-label="Raise ${q.label}">+</button>
       <span class="readout" id="o-${q.id}">${q.fmt(state[q.id])}</span></div>
     <div class="scale-ends"><span>${q.ends[0]}</span><span>${q.ends[1]}</span></div>`;
+  if (q.kind === 'flag' && DEEP) return `<p class="q-ask">${q.want}. How much does it matter?</p>
+    <div class="opts opts-big">${IMP.map(([v,l]) => `<button class="opt" data-q="${q.id}" data-v="${v}"
+      aria-pressed="${state[q.id]===v}">${l}</button>`).join('')}</div>`;
   if (q.kind === 'flag') return `<p class="q-flag">${q.want}.</p>
     <p class="q-flagnote">Nothing to set here. You picked it, so it counts.</p>`;
   return `<div class="opts opts-big">${q.opts.map(([v,l]) => `<button class="opt" data-q="${q.id}" data-v="${v}"
@@ -3048,4 +3175,8 @@ else {
 }
 actionbar();
 draw();          // first paint is synchronous: never depend on a frame that may not come
+drawLanding();
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(drawLanding);
+MOBILE.addEventListener('change', drawLanding);
+addEventListener('resize', () => { clearTimeout(drawLanding.t); drawLanding.t = setTimeout(drawLanding, 150); });
 </script>
