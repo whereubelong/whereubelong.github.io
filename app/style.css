@@ -554,6 +554,7 @@ input[type=range]:focus-visible { outline: 2px solid var(--hot); outline-offset:
   .ab-main { flex: 0 0 auto; min-width: 320px; }
   .ab-back { min-width: 160px; }
 }
+.navslot { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
@@ -679,3 +680,62 @@ input[type=range]:focus-visible { outline: 2px solid var(--hot); outline-offset:
 .landmap { display: block; width: 100%; height: 220px; margin: 0 0 0.6rem; }
 .sheet:not([data-screen="pick"]) .landmap { display: none; }
 @media (max-width: 760px) { .landmap { height: 150px; } .beta { font-size: 0.62rem; } }
+
+/* ---------- laptop layout (Roham, Monday 14 December 2026: "not user friendly,
+   open it on a laptop"). Every screen sat in the left 880px of a 1440 window with
+   the go button pinned to the bottom-left corner. Now one centred column, the
+   button sits right under what you just did, and the result splits into the
+   answer on the left and the reasoning on the right. ---------- */
+.sheet { --col: 760px; }
+.sheet[data-screen="result"] { --col: 1180px; }
+.sheet[data-screen="explore"] { --col: 100vw; }
+.vmap { display: block; width: 100%; height: 170px; margin: 1rem 0 0; }
+.v-acts { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; padding: 0.9rem var(--gut) 0; }
+.v-big { font: inherit; font-size: var(--t-m); font-weight: 700; cursor: pointer; border: 0;
+  background: var(--signal); color: var(--ink); padding: 0.9rem 1.4rem; min-height: 52px; border-radius: 0; }
+.v-big:hover { background: var(--signal-2); }
+.v-big:focus-visible { outline: 2px solid var(--stock); outline-offset: 2px; }
+.v-acts .v-share { min-height: 52px; }
+.v-invite { margin-top: 0.4rem; }
+.pk-fine { text-align: left; padding: 0 var(--gut) 1.6rem; max-width: 62ch; }
+.forwho { padding: 0.2rem var(--gut) 0; }
+.fw-start { background: none; color: var(--signal); font-size: var(--t-s); box-shadow: none;
+  border: 1px solid var(--signal); padding: 0.6rem 1rem; }
+.fw-start:hover { color: var(--on-ink); border-color: var(--on-ink); background: none; }
+.q-solo .q-hint { font-size: var(--t-m); color: var(--on-stock); }
+.sheet[data-screen="ask"] .step-n { display: block; }
+
+@media (max-width: 760px) {
+  .pk-fine { display: none; }
+  .v-acts .v-big, .v-acts .v-all { display: none; }
+  .vmap { height: 140px; }
+}
+@media (min-width: 761px) {
+  .head, .cswitch { padding-left: max(var(--gut), calc((100% - var(--col)) / 2 + var(--gut)));
+    padding-right: max(var(--gut), calc((100% - var(--col)) / 2 + var(--gut))); }
+  .head { grid-template-columns: 1fr; }
+  .sheet:not([data-screen="pick"]) h1 { font-size: 2.2rem; }
+  .sheet:not([data-screen="pick"]) .head { padding-top: 0.9rem; padding-bottom: 0.8rem; }
+  .scr[data-scr="pick"], .scr[data-scr="ask"] { max-width: var(--col); margin: 0 auto; }
+  .scr[data-scr="result"] { max-width: var(--col); margin: 0 auto; }
+  .landmap { height: 300px; }
+  .sheet[data-screen="pick"] .actionbar,
+  .sheet[data-screen="ask"] .actionbar,
+  .sheet[data-screen="result"] .actionbar { display: none; }
+  .navslot { display: flex; gap: 0.6rem; padding: 1.1rem var(--gut) 0; }
+  .navslot .ab-main { flex: 1 1 auto; min-width: 0; }
+  .navslot .ab-back { border: 1px solid var(--rule-2); min-width: 120px; }
+  #pkGo { padding-top: 1.2rem; }
+  .step-head h2 { font-size: 2.6rem; }
+  .q.q-solo { padding: 1.8rem 1.8rem 2rem; }
+  .q-solo .q-ask { font-size: 1.35rem; }
+  .askdots { padding-top: 1.1rem; }
+  .verdict { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 0 2rem; align-items: start; padding-bottom: 2rem; }
+  .v-main, .v-side { min-width: 0; }
+  .v-side { padding-top: 1.6rem; }
+  .v-side .v-how { margin-left: 0; margin-right: 0; max-width: none; }
+  .v-prov { grid-column: 1 / -1; }
+  .vmap { height: 210px; }
+}
+@media (max-width: 760px) { .cswitch { padding-right: var(--gut); } }

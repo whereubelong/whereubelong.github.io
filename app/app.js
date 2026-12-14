@@ -1538,7 +1538,7 @@ function verdict() {
   const other = shared ? !guessedFor : !!guessFor;
   const you = other ? 'them' : 'you', You = other ? 'They' : 'You',
         your = other ? 'their' : 'your', subj = other ? 'they' : 'you';
-  host.innerHTML = `
+  host.innerHTML = `<div class="v-main">
     <div class="v-hero">
       <h2 class="v-name">${p.name}<span class="pv">${p.prov}</span></h2>
       <p class="v-lead">${guessedFor && shared ? 'is where somebody thinks you belong.'
@@ -1561,6 +1561,21 @@ function verdict() {
           : close === 1 ? `One other place came within 5 points.`
           : `${close.toLocaleString()} other places came within 5 points.`}</p>`;
       })()}
+      <canvas class="vmap" id="vmap" role="img" aria-label="Where ${esc(p.name)} is on the map"></canvas>
+    </div>
+
+    ${guessedFor && shared ? `<div class="v-guessed">
+        <p>Somebody answered this <b>as you</b>. Are they right?</p>
+        <button class="v-self" id="answerSelf" type="button">Answer for yourself</button>
+      </div>`
+      : theirs ? '' : guessFor ? `<p class="v-invite">Send it to ${esc(guessFor)}. When they answer
+        for themselves, you both see how well you know them.</p>`
+      : `<p class="v-invite">Send this to a friend. When they answer,
+      you both see where the other landed.</p>`}
+    <div class="v-acts">
+      <button class="v-big" id="share">Send to a friend</button>
+      <button class="v-share" id="sharecard">${SHARE_LABEL}</button>
+      <button class="v-again v-all" type="button">See all ${DATA.length}</button>
     </div>
 
     ${(() => {
@@ -1591,11 +1606,6 @@ function verdict() {
       </div>`;
     })()}
 
-    <div class="checkans">
-      <p class="ca-head">Why, answer by answer</p>
-      ${rows}
-    </div>
-
     ${gaveWay ? `<p class="v-warn">You ranked <b>${lc(SHORT[gaveWay.q.id] || gaveWay.q.label)}</b>
       ${gaveWay.rank ? 'second' : 'first'} and it is the pick that gave way: ${p.name} scores
       <b>${Math.round(gaveWay.s * 100)} out of 100</b> on it. That is as close as anything gets
@@ -1610,6 +1620,15 @@ function verdict() {
 
     ${runners.length ? `<p class="v-next">Then ${runners.map((x)=>
       `<b>${x.p.name}<span class="pv">${x.p.prov}</span></b>`).join(', ')}.</p>` : ''}
+    <div class="v-foot">
+      <button class="v-again" id="vagain">Start over</button>
+    </div>
+    </div>
+    <div class="v-side">
+    <div class="checkans">
+      <p class="ca-head">Why, answer by answer</p>
+      ${rows}
+    </div>
     <div class="v-how"><span class="vh-t">How this was scored</span>
       <ul>
         ${DEEP && pickedTopics().length > 1 ? `<li><b>${pickedTopics()[0].label}</b> counted most.
@@ -1618,17 +1637,6 @@ function verdict() {
           You tapped it first.</li>` : '<li>Only what you picked counted.</li>'}
         <li>Nothing is guessed. A missing number lowers the score.</li>
       </ul></div>
-    ${guessedFor && shared ? `<div class="v-guessed">
-        <p>Somebody answered this <b>as you</b>. Are they right?</p>
-        <button class="v-self" id="answerSelf" type="button">Answer for yourself</button>
-      </div>`
-      : theirs ? '' : guessFor ? `<p class="v-invite">Send it to ${esc(guessFor)}. When they answer
-        for themselves, you both see how well you know them.</p>`
-      : `<p class="v-invite">Send this to someone. When they answer,
-      you both see where the other landed.</p>`}
-    <div class="v-foot">
-      <button class="v-share" id="share">Send the link</button>
-      <button class="v-again" id="vagain">Start over</button>
     </div>
     <p class="v-prov">${CFG.prov_line} Nothing here is a recommendation, and where a number
       is missing it is dropped rather than guessed at.</p>`;
@@ -1730,7 +1738,7 @@ function draw() {
     : location.pathname + location.search);   // keep ?us, or a reload of the US page lands on Canada
   // only the screen on show gets built. The table is 710 rows by 27 columns and
   // there is no reason to pay for it while someone is still picking.
-  if (screen === 'result') { verdict(); return; }
+  if (screen === 'result') { verdict(); drawVmap(); return; }
   if (screen !== 'explore') return;
   drawExplore();
 }
@@ -1895,8 +1903,13 @@ const askList = () => picks;   // every pick gets a screen now, flags included (
 
 /* the landing map: the country, every place it ranks as a dot, and a pin
    asking the question. Drawn from MAPGEO and DATA, nothing invented. */
-function drawLanding() {
-  const c = $('#landmap'); if (!c || !c.clientWidth) return;
+function drawLanding() { paintMap($('#landmap'), null); }
+function drawVmap() {
+  const r = ranked.find((x) => !x.excluded);
+  if (r && r.p.x != null) paintMap($('#vmap'), r.p);
+}
+function paintMap(c, place) {
+  if (!c || !c.clientWidth) return;
   const dpr = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
   c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
   const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
@@ -1914,15 +1927,18 @@ function drawLanding() {
   x.globalAlpha = 1;
   // the pin sits where people actually live: the median place
   const med = (a) => a.slice().sort((m, n) => m - n)[a.length >> 1];
-  const px = med(pts.map((p) => p.x)) * k, py = med(pts.map((p) => p.y)) * k;
+  const px = (place ? place.x : med(pts.map((p) => p.x))) * k,
+        py = (place ? place.y : med(pts.map((p) => p.y))) * k;
   const r = Math.max(13, Math.min(22, H * 0.1));
   x.beginPath(); x.moveTo(px, py);
   x.lineTo(px - r * 0.62, py - r * 1.25); x.lineTo(px + r * 0.62, py - r * 1.25); x.closePath();
   x.fillStyle = css('--signal'); x.fill();
   x.beginPath(); x.arc(px, py - r * 1.6, r, 0, 6.284); x.fill();
-  x.fillStyle = '#FFFFFF'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.font = `700 ${Math.round(r * 1.35)}px 'Radio Canada', sans-serif`;
-  x.fillText('?', px, py - r * 1.55);
+  x.fillStyle = '#FFFFFF';
+  if (place) { x.beginPath(); x.arc(px, py - r * 1.6, r * 0.42, 0, 6.284); x.fill(); }
+  else { x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = `700 ${Math.round(r * 1.35)}px 'Radio Canada', sans-serif`;
+    x.fillText('?', px, py - r * 1.55); }
   x.restore();
 }
 
@@ -1941,21 +1957,28 @@ function goTo(s) {
   scrollTo(0, 0);
 }
 
+const startLabel = (n) => !picks.length ? 'Pick a topic to start'
+  : n ? `Start: ${n} question${n > 1 ? 's' : ''}, about ${n > 12 ? 2 : 1} minute${n > 12 ? 's' : ''}`
+  : 'Where do I belong?';
 function actionbar() {
   const bar = $('#actionbar'), n = askList().length;
+  const pkGo = $('#pkGo'), askNav = $('#askNav');
+  if (pkGo) pkGo.innerHTML = screen === 'pick'
+    ? `<button class="ab-main" data-a="abGo"${picks.length ? '' : ' disabled'}>${startLabel(n)}</button>` : '';
+  if (askNav) askNav.innerHTML = screen === 'ask'
+    ? `<button class="ab-back" data-a="abBack">Back</button>
+       <button class="ab-main" data-a="abGo">${askIdx >= n - 1 ? 'Where do I belong?' : 'Next'}</button>` : '';
   if (screen === 'pick') {
-    bar.innerHTML = `<button class="ab-main" id="abGo"${picks.length ? '' : ' disabled'}>${
-      !picks.length ? 'Pick at least one thing'
-      : n ? `Answer ${n} question${n > 1 ? 's' : ''}` : 'Where do I belong?'}</button>`;
+    bar.innerHTML = `<button class="ab-main" id="abGo"${picks.length ? '' : ' disabled'}>${startLabel(n)}</button>`;
   } else if (screen === 'ask') {
     bar.innerHTML = `<button class="ab-back" id="abBack">Back</button>
       <button class="ab-main" id="abGo">${
         askIdx >= n - 1 ? 'Where do I belong?' : 'Next'}</button>`;
   } else if (screen === 'result') {
-    // Sharing IS the job, so it takes the primary slot in the thumb zone. It used
-    // to sit 830px down the page, below the fold, behind a scroll.
+    // Doug: guessing where a friend belongs is what spreads it, so sending the
+    // link takes the thumb slot. The picture button sits on the result itself.
     bar.innerHTML = `<button class="ab-back" id="abExplore">See all ${DATA.length}</button>
-      <button class="ab-main" id="sharecard">${SHARE_LABEL}</button>`;
+      <button class="ab-main js-share">Send to a friend</button>`;
   } else {
     // on the field guide the way back to your answer is the primary move, not editing
     bar.innerHTML = `<button class="ab-back" id="abEdit">Change answers</button>
@@ -1963,22 +1986,33 @@ function actionbar() {
   }
 }
 
-$('#actionbar').addEventListener('click', (e) => {
+function nextQ() {
+  if (askIdx >= askList().length - 1) goTo('result');
+  else { askIdx++; buildAsk(); actionbar(); scrollTo(0, 0); }
+}
+function onAct(e) {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
-  if (b.id === 'abGo' && screen === 'pick') { askIdx = 0; goTo('ask'); return; }
-  if (b.id === 'abGo' && screen === 'ask') {
-    if (askIdx >= askList().length - 1) goTo('result');
-    else { askIdx++; buildAsk(); actionbar(); scrollTo(0, 0); }
-    return;
-  }
-  if (b.id === 'abBack') {
+  const id = b.dataset.a || b.id;
+  if (id === 'abGo' && screen === 'pick') { askIdx = 0; goTo('ask'); return; }
+  if (id === 'abGo' && screen === 'ask') { nextQ(); return; }
+  if (id === 'abBack') {
     if (askIdx > 0) { askIdx--; buildAsk(); actionbar(); scrollTo(0, 0); }
     else goTo('pick');
     return;
   }
-  if (b.id === 'abEdit') goTo('pick');
-  if (b.id === 'abExplore') goTo('explore');
-  if (b.id === 'abResult') goTo('result');
+  if (id === 'abEdit') goTo('pick');
+  if (id === 'abExplore') goTo('explore');
+  if (id === 'abResult') goTo('result');
+}
+$('#actionbar').addEventListener('click', onAct);
+$('#pkGo').addEventListener('click', onAct);
+$('#askNav').addEventListener('click', onAct);
+document.addEventListener('click', (e) => { if (e.target.closest('.v-all')) goTo('explore'); });
+// Enter moves on, the way every form does. Arrow keys already drive the focused slider.
+document.addEventListener('keydown', (e) => {
+  if (screen !== 'ask' || e.key !== 'Enter' || e.isComposing) return;
+  if (e.target.closest && e.target.closest('button, a, textarea, input[type="text"], input[type="search"]')) return;
+  e.preventDefault(); nextQ();
 });
 
 // the three ways to read the same ranking
@@ -2048,7 +2082,7 @@ function buildPicker() {
     ? `Tap up to ${MAX_PICKS} ${DEEP ? 'topics' : 'things'}, <b>most important first</b>.`
     : n >= MAX_PICKS
       ? `That is ${MAX_PICKS}. To swap one, tap it to take it off.`
-      : `<b>${n} of ${MAX_PICKS}</b> picked. Tap another, or press the button at the bottom.`;
+      : `<b>${n} of ${MAX_PICKS}</b> picked. Tap another, or press Start.`;
 }
 
 /* the control for one question. Shared by the solo ask screen. */
@@ -2076,7 +2110,7 @@ function buildAsk() {
   const who = guessFor ? `${esc(guessFor)}\u2019s` : 'your';
   const nth = [`${who} top priority`, `${who} second priority`, `${who} third priority`,
                `${who} fourth priority`, `${who} fifth priority`][askIdx] || 'a priority';
-  $('#askProg').textContent = '';   // the dots carry progress; an eyebrow is banned
+  $('#askProg').textContent = `Question ${askIdx + 1} of ${askList().length}`;
   $('#askTitle').textContent = q.label;
   // a picked topic with nothing to answer (all flags) never gets a screen, so the
   // first screen says where it went instead of skipping a number silently
@@ -2092,6 +2126,7 @@ function buildAsk() {
     </div>`;
   $('#askdots').innerHTML = askList().map((_, i) =>
     `<span class="dot${i === askIdx ? ' on' : i < askIdx ? ' done' : ''}"></span>`).join('');
+  if (!MOBILE.matches) { const rg = $('#qs input[type="range"]'); if (rg) rg.focus({ preventScroll: true }); }
 }
 
 $('#picker').addEventListener('click', (e) => {
@@ -2135,6 +2170,8 @@ $('#qs').addEventListener('click', (e) => {
     state[o.dataset.q] = o.dataset.v;
     o.closest('.opts').querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-pressed', b === o));
     render();
+    if (screen === 'ask') { const at = askIdx;
+      setTimeout(() => { if (screen === 'ask' && askIdx === at) nextQ(); }, 260); }
   }
 });
 let fwOpen = false;
@@ -2187,7 +2224,8 @@ function startOver() {
   goTo('pick');
 }
 document.addEventListener('click', async (e) => {
-  const b = e.target.closest('#share'); if (!b) return;
+  const b = e.target.closest('#share, .js-share'); if (!b) return;
+  const was = b.textContent;
   const top = ranked.find((r) => !r.excluded);
   const mine = picks.length
     ? ` I ranked ${DEEP ? listify(pickedTopics().slice(0, 3).map((t) => t.label.toLowerCase())) : listify(picks.slice(0, 3).map((id) => SHORT[id]).filter(Boolean))} and got ${Math.round(top.fit)} out of 100.`
@@ -2199,7 +2237,7 @@ document.addEventListener('click', async (e) => {
     if (navigator.share) { await navigator.share({ title: 'Where U Belong', text, url: location.href }); return; }
     await navigator.clipboard.writeText(`${text} ${location.href}`);
     b.textContent = 'Copied, with your answers in it';
-    setTimeout(() => { b.textContent = 'Send this to someone'; }, 2600);
+    setTimeout(() => { b.textContent = was; }, 2600);
   } catch (err) { b.textContent = location.href; }
 });
 
@@ -2263,4 +2301,5 @@ draw();          // first paint is synchronous: never depend on a frame that may
 drawLanding();
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(drawLanding);
 MOBILE.addEventListener('change', drawLanding);
-addEventListener('resize', () => { clearTimeout(drawLanding.t); drawLanding.t = setTimeout(drawLanding, 150); });
+addEventListener('resize', () => { clearTimeout(drawLanding.t);
+  drawLanding.t = setTimeout(() => { drawLanding(); if (screen === 'result') drawVmap(); }, 150); });
