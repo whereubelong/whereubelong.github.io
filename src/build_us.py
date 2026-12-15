@@ -405,6 +405,19 @@ CFG['politics'] = _cal([v.get('lean') for v in pol.values()]) or \
     dict(left=-50.0, centre=42.0, right=80.0, tol=43.0)
 print("  politics scale", CFG['politics'])
 
+# Centre = where the median PERSON votes, not the median riding/county. Rural units
+# outnumber city ones, so the unit median sat well right (Canada +16.7, US +42: solid-red
+# Tennessee suburbs for "Centre"). Roham's accuracy pass, Monday 14 December 2026.
+_pw = sorted((p['politics']['lean'], p.get('pop') or 0) for p in places
+             if isinstance(p.get('politics'), dict) and p['politics'].get('lean') is not None and p.get('pop'))
+if _pw:
+    _half, _acc = sum(w for _, w in _pw) / 2, 0
+    for _l, _w in _pw:
+        _acc += _w
+        if _acc >= _half:
+            CFG['politics']['centre'] = round(_l, 1); break
+print("  politics centre (pop-weighted)", CFG['politics']['centre'])
+
 # ---- assemble, sharing the Canadian shell
 html = open(D('app/index.html')).read()
 N = len(places)

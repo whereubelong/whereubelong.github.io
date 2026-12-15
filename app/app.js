@@ -127,7 +127,8 @@ const Q_ALL = [
       const s = cv(p, 'snow'); if (s == null) return null;
       if (v === 'none') return clamp(1 - s / 250, 0, 1);
       if (v === 'lots') return clamp(s / 400, 0, 1);
-      return clamp(1 - Math.abs(s - 170) / 220, 0, 1);
+      // "Some is fine" is tolerance, not a wish for 170 cm: fine up to 200 cm, fading after
+      return s <= 200 ? 1 : clamp(1 - (s - 200) / 250, 0, 1);
     },
     show: (p) => { const x = cv(p, 'snow'); return x == null ? null : [Math.round(x), 'cm']; },
   },
@@ -838,6 +839,11 @@ const IMP = [['nice', 'Nice to have'], ['must', 'A must for me'], ['skip', 'Don\
 const IMP_W = { nice: 1, must: 2, skip: 0 };
 // Checklist screens start blank: tap once to want it, twice for a must, leave it to skip.
 if (DEEP) Q.forEach((q) => { if (q.kind === 'flag') q.def = 'skip'; });
+/* The highlighted answer is what Next keeps. Seasons and Rain used to sit on their
+   extremes ("four real seasons", "dry, please"), so pressing Next on a mild-winter
+   run sank the whole BC coast. Start them on the neutral middle answer instead. */
+if (DEEP) for (const [id, v] of [['swing', 'mid'], ['rain', 'mid']]) {
+  const q = Q.find((x) => x.id === id); if (q && q.opts && q.opts.some((o) => o[0] === v)) q.def = v; }
 
 /* Roham, Monday 14 December 2026: "still hard asf to use". Per the mobile UI skill he
    linked (ceorkm/mobile-app-ui-design): "Selection Over Manual Input ... Include
@@ -881,6 +887,11 @@ const PRESETS = {
   cost: [[300, '\ud83c\udfe0', 'Tight'], [500, '\ud83c\udfe1', 'Middle'], [750, '\ud83c\udfd8\ufe0f', 'Comfortable'], [1100, '\ud83c\udff0', 'Plenty', '$1M and up']],
   rent: [[900, '\ud83d\udecf\ufe0f', 'Tight'], [1300, '\ud83c\udfe0', 'Middle'], [1800, '\ud83c\udfe1', 'Comfortable'], [2500, '\ud83c\udff0', 'Plenty']] };
 const exactOpen = {};
+/* US winters: the slider was the Canadian -26..6 C, so nobody could ask for a
+   Florida or Arizona winter (US p75 is 9 C, p90 15 C). The US gets its own range and cards. */
+if (CFG.cc === 'US') { const w = Q.find((x) => x.id === 'winter');
+  if (w) { w.min = -20; w.max = 22; w.def = 0; }
+  PRESETS.winter = [[16, '\ud83c\udf34', 'Warm'], [7, '\ud83c\udf24\ufe0f', 'Mild'], [-1, '\ud83e\udde5', 'Chilly'], [-10, '\u2744\ufe0f', 'Cold']]; }
 /* Plain questions for the heading. Doug's own wording (q.ask) wins where it exists;
    the data notes (q.hint) stay in "See why" and the table, not on the question. */
 const QASK = { winter: 'How cold can your winters get?', snow: 'How much snow do you want?',
@@ -1023,23 +1034,28 @@ const osmShow = (p, field) => {
 };
 
 const RANK_W = [10, 7, 6, 5, 1];
+/* Answers that say "I don't mind". They used to score as a real wish for a middling
+   climate (a 22 degree swing, 800 mm of rain), which pulled mild-winter runs inland. */
+const NEUTRAL = { swing: 'mid', rain: 'mid' };
 const wOf = (id) => {
   if (!picks.includes(id)) return 0;
   if (DEEP) { const ts = pickedTopics(), t = topicOf(id), ti = ts.indexOf(t);
     if (ti < 0) return 0;
     const m = (x) => { const qq = Q.find((y) => y.id === x);
+      if (qq && NEUTRAL[x] === state[x]) return 0;   // "not important to me" counts for nothing
       return qq && qq.kind === 'flag' ? (IMP_W[state[x]] ?? 1) : 1; };
     const tot = picks.filter((x) => topicOf(x) === t).reduce((a, x) => a + m(x), 0);
     return tot ? (RANK_W[ti] || 0) * m(id) / tot : 0; }
   return RANK_W[picks.indexOf(id)] || 0; };
 
+const MISS_S = 0.3;   // what a missing number scores: a weak match
 function scoreAll() {
   const out = DATA.map((p) => {
     let num = 0, den = 0;
     const parts = [];
     let excluded = null;
     const cells = {};
-    let wantW = 0;               // total weight the user asked for
+    let wantW = 0, missW = 0;    // total weight the user asked for, and the part with no data
     for (const q of Q) {
       const s = q.score(p, state[q.id]);
       cells[q.id] = s;
@@ -1047,7 +1063,8 @@ function scoreAll() {
       if (!w) continue;
       if (q.hard && q.hard(p, state[q.id])) excluded = q.hardWhy;
       wantW += w;
-      if (s == null) continue;   // missing data
+      if (s == null) {           // missing data counts as a weak match, never a free pass
+        num += w * Math.pow(MISS_S, P_MEAN); missW += w; continue; }
       num += w * Math.pow(s, P_MEAN); den += w;
       parts.push({ id: q.id, s, w, pull: w * (s - 0.5) });
     }
@@ -1056,10 +1073,13 @@ function scoreAll() {
     // criterion it lacked. Dock the fit by how much of your weighted preference
     // it actually has data for, so missing your #1 priority hurts.
     const coverage = wantW ? den / wantW : 1;
-    const raw = den ? Math.pow(num / den, 1 / P_MEAN) * 100 : 0;
+    /* Provost, Monday 14 December 2026: no January data, asked for a mild winter, and
+       it still ranked first, because the old 0.55 + 0.45 x coverage dock was too soft.
+       The missing answer now sits in the average as a weak match. */
+    const raw = (den + missW) ? Math.pow(num / (den + missW), 1 / P_MEAN) * 100 : 0;
     const missing = Q.filter((q) => wOf(q.id) && cells[q.id] == null && q.col);
     parts.sort((a, b) => b.pull - a.pull);
-    return { p, fit: raw * (0.55 + 0.45 * coverage), parts, cells, excluded, coverage, missing,
+    return { p, fit: raw, parts, cells, excluded, coverage, missing,
       good: parts.filter((x) => x.s > 0.62).slice(0, 2),
       bad: parts.length ? parts[parts.length-1] : null };
   });
