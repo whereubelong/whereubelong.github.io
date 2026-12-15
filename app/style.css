@@ -873,3 +873,12 @@ input[type=range]:focus-visible { outline: 2px solid var(--hot); outline-offset:
 .sheet.fw-open .actionbar { display: none; }
 .sheet.fw-open .fw-form { scroll-margin-bottom: 2rem; }
 .fw-form { padding-bottom: 1rem; }
+/* Roham, Tuesday 15 December 2026: "this bottom part became a lot more awkward".
+   No grey Start block before a pick; the friend option is one centred line. */
+.actionbar:empty, .navslot:empty { display: none; }
+.forwho { text-align: center; padding-top: 0.6rem; }
+.fw-start { border: 0; background: none; box-shadow: none; color: var(--signal); font-size: var(--t-m);
+  font-weight: 700; padding: 0.8rem 0.4rem; min-height: 44px; }
+.fw-start:hover { color: var(--on-ink); border: 0; }
+.fw-form { margin: 0 auto; text-align: left; }
+.fw-on { text-align: center; }

@@ -2152,13 +2152,14 @@ const startLabel = (n) => !picks.length ? 'Pick a topic to start'
 function actionbar() {
   const bar = $('#actionbar'), n = askList().length;
   const pkGo = $('#pkGo'), askNav = $('#askNav');
-  if (pkGo) pkGo.innerHTML = screen === 'pick'
-    ? `<button class="ab-main" data-a="abGo"${picks.length ? '' : ' disabled'}>${startLabel(n)}</button>` : '';
+  // no greyed-out Start before a topic is picked: the 1-2-3 line already says what to do
+  if (pkGo) pkGo.innerHTML = screen === 'pick' && picks.length
+    ? `<button class="ab-main" data-a="abGo">${startLabel(n)}</button>` : '';
   if (askNav) askNav.innerHTML = screen === 'ask'
     ? `<button class="ab-back" data-a="abBack">\u2190 Back</button>
        <button class="ab-main" data-a="abGo">${askIdx >= n - 1 ? 'Show my town' : 'Next'}</button>` : '';
   if (screen === 'pick') {
-    bar.innerHTML = `<button class="ab-main" id="abGo"${picks.length ? '' : ' disabled'}>${startLabel(n)}</button>`;
+    bar.innerHTML = picks.length ? `<button class="ab-main" id="abGo">${startLabel(n)}</button>` : '';
   } else if (screen === 'ask') {
     bar.innerHTML = `<button class="ab-back" id="abBack">\u2190 Back</button>
       <button class="ab-main" id="abGo">${
@@ -2270,7 +2271,7 @@ function buildPicker() {
         <datalist id="townList">${townOptions()}</datalist>
         <button class="fw-go" type="submit">Start</button></form>
         <p class="fw-note">Pick a town and we fill in answers that land them there.</p>`
-    : `<button class="fw-start" id="fwStart" type="button">Guess where a friend belongs</button>`;
+    : `<button class="fw-start" id="fwStart" type="button">Or guess where a friend belongs \u2192</button>`;
   const n = DEEP ? pickedTopics().length : picks.length;
   // one plain instruction at a time: what to tap, then what to press
   $('#pkcount').innerHTML = n === 0
