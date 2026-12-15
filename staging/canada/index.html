@@ -900,6 +900,16 @@ input[type=range]:focus-visible { outline: 2px solid var(--hot); outline-offset:
 .fw-start:hover { color: var(--on-ink); border: 0; }
 .fw-form { margin: 0 auto; text-align: left; }
 .fw-on { text-align: center; }
+/* Roham, Tuesday 15 December 2026: "the bottom part looks weird on mobile". The bar was a
+   square full-width slab under rounded cards. On phones it floats as rounded buttons. */
+@media (max-width: 760px) {
+  .actionbar { bottom: 0; margin: 0; padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom, 0));
+    gap: 0.5rem; border-top: 0; background: linear-gradient(to top, var(--ink) 70%, transparent); }
+  .actionbar .ab-main, .actionbar .ab-back { border-radius: 14px; min-height: 52px; }
+  .actionbar .ab-main { box-shadow: 0 6px 18px rgba(13, 26, 48, 0.18); }
+  .actionbar .ab-back { flex: 0 0 auto; padding: 0 1rem; background: var(--ink); border: 1px solid var(--rule-2); }
+  .forwho { padding-bottom: 1.2rem; }
+}
 </style>
 
 <!--
