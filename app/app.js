@@ -881,6 +881,19 @@ const PRESETS = {
   cost: [[300, '\ud83c\udfe0', 'Tight'], [500, '\ud83c\udfe1', 'Middle'], [750, '\ud83c\udfd8\ufe0f', 'Comfortable'], [1100, '\ud83c\udff0', 'Plenty', '$1M and up']],
   rent: [[900, '\ud83d\udecf\ufe0f', 'Tight'], [1300, '\ud83c\udfe0', 'Middle'], [1800, '\ud83c\udfe1', 'Comfortable'], [2500, '\ud83c\udff0', 'Plenty']] };
 const exactOpen = {};
+/* Plain questions for the heading. Doug's own wording (q.ask) wins where it exists;
+   the data notes (q.hint) stay in "See why" and the table, not on the question. */
+const QASK = { winter: 'How cold can your winters get?', snow: 'How much snow do you want?',
+  sun: 'How much sun do you need?', smoke: 'How much does wildfire smoke bother you?',
+  prox: 'How close to a big city?', water: 'Do you want to live near water?',
+  cost: 'What can you spend on a home?', rent: 'What can you pay in rent each month?',
+  politics: 'Which way should the place lean?', growth: 'A growing town, or a steady one?',
+  age: 'Who do you want as neighbours?', french: 'How much French do you want around you?',
+  langca: 'Which language do you want to hear around you?', lang: 'Which language do you want to hear around you?',
+  kids: 'Lots of kids around, or not many?', single: 'Lots of single people, or settled couples?',
+  gender: 'What gender balance do you want?', faith: 'Which faith community do you want nearby?',
+  worship: 'Which faith community do you want nearby?', hazard: 'Which natural risk do you most want to avoid?' };
+const askText = (q) => q.ask || QASK[q.id] || q.label;
 Q.forEach((q) => { state[q.id] = q.def; });
 let selected = null;
 let showAll = false;
@@ -1614,8 +1627,7 @@ function verdict() {
       </div>`
       : theirs ? '' : guessFor ? `<p class="v-invite">Send it to ${esc(guessFor)}. When they answer
         for themselves, you both see how well you know them.</p>`
-      : `<p class="v-invite">Send this to a friend. When they answer,
-      you both see where the other landed.</p>`}
+      : `<p class="v-invite">Send it to a friend and see where they land.</p>`}
     <div class="v-acts">
       <button class="v-big" id="share">Send to a friend</button>
       <button class="v-share" id="sharecard">${SHARE_LABEL}</button>
@@ -1650,6 +1662,9 @@ function verdict() {
       </div>`;
     })()}
 
+    ${runners.length ? `<p class="v-next">Also a great fit: ${runners.map((x)=>
+      `<b>${x.p.name}<span class="pv">${x.p.prov}</span></b>`).join(', ')}.</p>` : ''}
+    <details class="v-why" id="vwhy"${whyOpen ? ' open' : ''}><summary>See why ${p.name}</summary>
     ${gaveWay ? `<p class="v-warn">You ranked <b>${lc(SHORT[gaveWay.q.id] || gaveWay.q.label)}</b>
       ${gaveWay.rank ? 'second' : 'first'} and it is the pick that gave way: ${p.name} scores
       <b>${Math.round(gaveWay.s * 100)} out of 100</b> on it. That is as close as anything gets
@@ -1662,13 +1677,6 @@ function verdict() {
       <span class="v-wn">${wild.p.name}<span class="pv">${wild.p.prov}</span></span>
       population ${fmtNum(wild.p.pop)}, and it scores ${Math.round(wild.fit)} on the same answers.</p>` : ''}
 
-    ${runners.length ? `<p class="v-next">Then ${runners.map((x)=>
-      `<b>${x.p.name}<span class="pv">${x.p.prov}</span></b>`).join(', ')}.</p>` : ''}
-    <div class="v-foot">
-      <button class="v-again" id="vagain">Start over</button>
-    </div>
-    </div>
-    <div class="v-side">
     <div class="checkans">
       <p class="ca-head">Why, answer by answer</p>
       ${rows}
@@ -1681,9 +1689,11 @@ function verdict() {
           You tapped it first.</li>` : '<li>Only what you picked counted.</li>'}
         <li>Nothing is guessed. A missing number lowers the score.</li>
       </ul></div>
-    </div>
     <p class="v-prov">${CFG.prov_line} Nothing here is a recommendation, and where a number
-      is missing it is dropped rather than guessed at.</p>`;
+      is missing it is dropped rather than guessed at.</p>
+    </details>
+    <div class="v-foot"><button class="v-again" id="vagain">Start over</button></div>
+    </div>`;
 }
 
 function cellHTML(q, r) {
@@ -2006,6 +2016,8 @@ function paintMap(c, place) {
   x.restore();
 }
 
+let whyOpen = false;   // "See why" stays open across re-renders once opened
+document.addEventListener('toggle', (e) => { if (e.target.id === 'vwhy') whyOpen = e.target.open; }, true);
 let reveal = true;   // the first look at a result counts the score up
 function countUp() {
   const el = $('.v-num'); if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -2040,14 +2052,14 @@ function actionbar() {
   if (pkGo) pkGo.innerHTML = screen === 'pick'
     ? `<button class="ab-main" data-a="abGo"${picks.length ? '' : ' disabled'}>${startLabel(n)}</button>` : '';
   if (askNav) askNav.innerHTML = screen === 'ask'
-    ? `<button class="ab-back" data-a="abBack">Back</button>
-       <button class="ab-main" data-a="abGo">${askIdx >= n - 1 ? 'Where do I belong?' : 'Next'}</button>` : '';
+    ? `<button class="ab-back" data-a="abBack">\u2190 Back</button>
+       <button class="ab-main" data-a="abGo">${askIdx >= n - 1 ? 'Show my town' : 'Next'}</button>` : '';
   if (screen === 'pick') {
     bar.innerHTML = `<button class="ab-main" id="abGo"${picks.length ? '' : ' disabled'}>${startLabel(n)}</button>`;
   } else if (screen === 'ask') {
-    bar.innerHTML = `<button class="ab-back" id="abBack">Back</button>
+    bar.innerHTML = `<button class="ab-back" id="abBack">\u2190 Back</button>
       <button class="ab-main" id="abGo">${
-        askIdx >= n - 1 ? 'Where do I belong?' : 'Next'}</button>`;
+        askIdx >= n - 1 ? 'Show my town' : 'Next'}</button>`;
   } else if (screen === 'result') {
     // Doug: guessing where a friend belongs is what spreads it, so sending the
     // link takes the thumb slot. The picture button sits on the result itself.
@@ -2153,10 +2165,10 @@ function buildPicker() {
   const n = DEEP ? pickedTopics().length : picks.length;
   // one plain instruction at a time: what to tap, then what to press
   $('#pkcount').innerHTML = n === 0
-    ? `Tap up to ${MAX_PICKS} ${DEEP ? 'topics' : 'things'}, <b>most important first</b>.`
+    ? `Pick up to ${MAX_PICKS}. <b>Tap the one that matters most first.</b>`
     : n >= MAX_PICKS
-      ? `That is ${MAX_PICKS}. To swap one, tap it to take it off.`
-      : `<b>${n} of ${MAX_PICKS}</b> picked. Tap another, or press Start.`;
+      ? `That\u2019s ${MAX_PICKS}. Tap one again to take it off.`
+      : `<b>${n} picked.</b> Add more, or press Start.`;
 }
 
 /* the control for one question. Shared by the solo ask screen. */
@@ -2194,12 +2206,12 @@ function controlRest(q) {
 
 const CK_TAG = { nice: 'Want it', must: 'A must', skip: '' };
 function checklistHTML(ids) {
-  return `<p class="q-ask">Which of these do you want?</p>
-    <p class="q-hint">Tap once if you\u2019d like it. Tap again if it\u2019s a must. Leave the rest.</p>
+  return `<p class="q-do">Pick any that apply. Tap Must for a dealbreaker.</p>
     <div class="chk">${ids.map((x) => { const qq = Q.find((y) => y.id === x), st = state[x] || 'skip';
-      return `<button class="ck" type="button" data-ck="${x}" data-st="${st}" aria-pressed="${st !== 'skip'}">
+      return `<div class="ck" data-ck="${x}" data-st="${st}">
         <span class="oe">${QEMO[x] || ''}</span><span class="ck-l">${qq.want || qq.label}</span>
-        <b class="ck-tag">${CK_TAG[st]}</b></button>`; }).join('')}</div>`;
+        <span class="ck-b"><button type="button" class="ckb" data-v="nice" aria-pressed="${st === 'nice'}">Want</button><button
+          type="button" class="ckb" data-v="must" aria-pressed="${st === 'must'}">Must</button></span></div>`; }).join('')}</div>`;
 }
 
 /* one question, filling the screen, in rank order. */
@@ -2209,8 +2221,10 @@ function buildAsk() {
   const who = guessFor ? `${esc(guessFor)}\u2019s` : 'your';
   const nth = [`${who} top priority`, `${who} second priority`, `${who} third priority`,
                `${who} fourth priority`, `${who} fifth priority`][askIdx] || 'a priority';
-  $('#askProg').textContent = `Question ${askIdx + 1} of ${askList().length}`;
-  $('#askTitle').textContent = isFlagQ(id) ? topicOf(id).label : q.label;
+  { const n = askList().length;
+    $('#askProg').innerHTML = `<span class="pbar"><i style="width:${Math.round((askIdx + 1) / n * 100)}%"></i></span><span class="pnum">${askIdx + 1} of ${n}</span>`; }
+  $('#askTitle').textContent = isFlagQ(id) ? 'Which of these do you want?' : askText(q);
+  $('#askCap').textContent = DEEP ? topicOf(id).label : q.label;
   // a picked topic with nothing to answer (all flags) never gets a screen, so the
   // first screen says where it went instead of skipping a number silently
   const free = DEEP && askIdx === 0
@@ -2219,8 +2233,8 @@ function buildAsk() {
       ${free.length ? `<p class="q-hint">${listify(free.map((t) => t.label))} ${free.length > 1
         ? 'need no answers. They count' : 'needs no answers. It counts'} just for being picked.</p>` : ''}
       <p class="q-rankline">${DEEP ? deepLine(q, who) : `<span class="q-rank">${askIdx + 1}</span>This is ${nth}`}</p>
-      ${isFlagQ(id) ? checklistHTML(stp) : `${q.ask ? `<p class="q-ask">${q.ask}</p>` : ''}
-      <p class="q-hint">${q.hint}</p>
+      ${isFlagQ(id) ? checklistHTML(stp) : `
+      ${q.kind === 'opts' || PRESETS[q.id] ? '<p class="q-do">Tap one</p>' : ''}
       ${controlHTML(q)}`}
     </div>`;
   $('#askdots').innerHTML = askList().map((_, i) =>
@@ -2267,10 +2281,12 @@ $('#qs').addEventListener('click', (e) => {
   }
   const ck = e.target.closest('.ck');
   if (ck) {
-    const id = ck.dataset.ck, nx = { skip: 'nice', nice: 'must', must: 'skip' }[state[id] || 'skip'];
+    // a button sets Want or Must (tap it again to clear); tapping the row toggles Want
+    const id = ck.dataset.ck, cur = state[id] || 'skip', b = e.target.closest('.ckb');
+    const nx = b ? (cur === b.dataset.v ? 'skip' : b.dataset.v) : (cur === 'skip' ? 'nice' : 'skip');
     state[id] = nx; ownIt();
-    ck.dataset.st = nx; ck.setAttribute('aria-pressed', nx !== 'skip');
-    ck.querySelector('.ck-tag').textContent = CK_TAG[nx];
+    ck.dataset.st = nx;
+    ck.querySelectorAll('.ckb').forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === nx));
     render(); return;
   }
   const ex = e.target.closest('.exact');
@@ -2417,7 +2433,7 @@ if (shared && picks.length) { screen = 'result'; root.dataset.screen = 'result';
 else {
   let seen = false;
   try { seen = localStorage.getItem(GUIDE_KEY) === '1'; } catch (e) { seen = true; }
-  if (!seen) openGuide();
+  void seen;
 }
 actionbar();
 draw();          // first paint is synchronous: never depend on a frame that may not come
