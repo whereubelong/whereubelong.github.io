@@ -3016,8 +3016,15 @@ function paintMap(c, place) {
   const dpr = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
   c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
   const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
-  const k = Math.min(W / 1000, H / MAPGEO.height), ox = (W - 1000 * k) / 2;
-  x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip(); x.translate(ox, 0);
+  // fit the outline's real extent: the Canada geometry runs above y=0 (the Arctic)
+  if (!paintMap.bb) { const b = [1e9, 1e9, -1e9, -1e9];
+    for (const rs of Object.values(MAPGEO.prov)) for (const g of rs) for (const [px, py] of g) {
+      b[0] = Math.min(b[0], px); b[1] = Math.min(b[1], py); b[2] = Math.max(b[2], px); b[3] = Math.max(b[3], py); }
+    paintMap.bb = b; }
+  const [bx0, by0, bx1, by1] = paintMap.bb, pad = 6;
+  const k = Math.min((W - pad * 2) / (bx1 - bx0), (H - pad * 2) / (by1 - by0));
+  const ox = (W - (bx1 - bx0) * k) / 2 - bx0 * k, oy = (H - (by1 - by0) * k) / 2 - by0 * k;
+  x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip(); x.translate(ox, oy);
   x.beginPath();
   for (const rings of Object.values(MAPGEO.prov)) for (const rg of rings) {
     rg.forEach(([px, py], i) => i ? x.lineTo(px * k, py * k) : x.moveTo(px * k, py * k));
