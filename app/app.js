@@ -2425,7 +2425,7 @@ $('#qs').addEventListener('click', (e) => {
 let fwOpen = false;
 document.addEventListener('click', (e) => {
   if (e.target.closest('#fwStart')) {
-    fwOpen = true; buildPicker(); const i = $('#fwName'); if (i) i.focus(); return; }
+    fwOpen = true; buildPicker(); root.classList.add('fw-open'); const f = $('#fwForm'); if (f) f.scrollIntoView({ block: 'center' }); const i = $('#fwName'); if (i) i.focus({ preventScroll: true }); return; }
   if (e.target.closest('#fwStop')) {
     guessFor = ''; guessBy = ''; fwOpen = false; buildPicker(); render(); return; }
   if (e.target.closest('#answerSelf')) {
@@ -2439,7 +2439,7 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   const v = ($('#fwName').value || '').trim().slice(0, 24);
   if (!v) return;
-  guessFor = v; guessBy = cleanIni(($('#fwIni') || {}).value); fwOpen = false;
+  guessFor = v; guessBy = cleanIni(($('#fwIni') || {}).value); fwOpen = false; root.classList.remove('fw-open');
   const town = findTown(($('#fwTown') || {}).value);
   if (town >= 0) {   // the search takes about a second on the US list: say so, then run it
     const go = $('#fwForm .fw-go'); if (go) { go.textContent = 'Finding answers\u2026'; go.disabled = true; }

@@ -888,6 +888,10 @@ input[type=range]:focus-visible { outline: 2px solid var(--hot); outline-offset:
 .fw-form .fw-in { flex: 1 1 100%; }
 .fw-ini::placeholder { text-transform: none; }
 .fw-form .fw-go { flex: 1 1 100%; min-height: 48px; border-radius: 10px; }
+/* the friend form owns the screen while it is open: the sticky bar covered its Start button on phones */
+.sheet.fw-open .actionbar { display: none; }
+.sheet.fw-open .fw-form { scroll-margin-bottom: 2rem; }
+.fw-form { padding-bottom: 1rem; }
 </style>
 
 <!--
@@ -3550,7 +3554,7 @@ $('#qs').addEventListener('click', (e) => {
 let fwOpen = false;
 document.addEventListener('click', (e) => {
   if (e.target.closest('#fwStart')) {
-    fwOpen = true; buildPicker(); const i = $('#fwName'); if (i) i.focus(); return; }
+    fwOpen = true; buildPicker(); root.classList.add('fw-open'); const f = $('#fwForm'); if (f) f.scrollIntoView({ block: 'center' }); const i = $('#fwName'); if (i) i.focus({ preventScroll: true }); return; }
   if (e.target.closest('#fwStop')) {
     guessFor = ''; guessBy = ''; fwOpen = false; buildPicker(); render(); return; }
   if (e.target.closest('#answerSelf')) {
@@ -3564,7 +3568,7 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   const v = ($('#fwName').value || '').trim().slice(0, 24);
   if (!v) return;
-  guessFor = v; guessBy = cleanIni(($('#fwIni') || {}).value); fwOpen = false;
+  guessFor = v; guessBy = cleanIni(($('#fwIni') || {}).value); fwOpen = false; root.classList.remove('fw-open');
   const town = findTown(($('#fwTown') || {}).value);
   if (town >= 0) {   // the search takes about a second on the US list: say so, then run it
     const go = $('#fwForm .fw-go'); if (go) { go.textContent = 'Finding answers\u2026'; go.disabled = true; }

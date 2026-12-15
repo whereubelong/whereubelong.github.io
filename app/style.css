@@ -869,3 +869,7 @@ input[type=range]:focus-visible { outline: 2px solid var(--hot); outline-offset:
 .fw-form .fw-in { flex: 1 1 100%; }
 .fw-ini::placeholder { text-transform: none; }
 .fw-form .fw-go { flex: 1 1 100%; min-height: 48px; border-radius: 10px; }
+/* the friend form owns the screen while it is open: the sticky bar covered its Start button on phones */
+.sheet.fw-open .actionbar { display: none; }
+.sheet.fw-open .fw-form { scroll-margin-bottom: 2rem; }
+.fw-form { padding-bottom: 1rem; }
