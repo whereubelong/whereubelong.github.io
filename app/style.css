@@ -853,3 +853,10 @@ input[type=range]:focus-visible { outline: 2px solid var(--hot); outline-offset:
 .ck-b { margin-left: 0; }
 .ckb { min-width: 56px; padding: 0.5rem 0.65rem; }
 .ck-l { font-size: var(--t-s); line-height: 1.3; }
+
+/* Doug, Tuesday 15 December 2026: where the town is, the link on screen, the guesser's initials */
+.v-kick { margin: 0 0 0.3rem; font-weight: 700; color: var(--signal); font-size: var(--t-m); }
+.v-where { margin: 0.35rem 0 0; font-size: var(--t-s); font-weight: 600; color: var(--on-ink-2); }
+.v-link { margin: 0.8rem 0 0; font-size: var(--t-xs); color: var(--on-ink-3); word-break: break-all; }
+.fw-form { flex-wrap: wrap; max-width: 30rem; }
+.fw-ini { flex: 0 0 8.5rem; text-transform: uppercase; }

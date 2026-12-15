@@ -871,6 +871,13 @@ input[type=range]:focus-visible { outline: 2px solid var(--hot); outline-offset:
 .ck-b { margin-left: 0; }
 .ckb { min-width: 56px; padding: 0.5rem 0.65rem; }
 .ck-l { font-size: var(--t-s); line-height: 1.3; }
+
+/* Doug, Tuesday 15 December 2026: where the town is, the link on screen, the guesser's initials */
+.v-kick { margin: 0 0 0.3rem; font-weight: 700; color: var(--signal); font-size: var(--t-m); }
+.v-where { margin: 0.35rem 0 0; font-size: var(--t-s); font-weight: 600; color: var(--on-ink-2); }
+.v-link { margin: 0.8rem 0 0; font-size: var(--t-xs); color: var(--on-ink-3); word-break: break-all; }
+.fw-form { flex-wrap: wrap; max-width: 30rem; }
+.fw-ini { flex: 0 0 8.5rem; text-transform: uppercase; }
 </style>
 
 <!--
@@ -2042,16 +2049,20 @@ function decodeState(s) {
    about himself, then answers for real and sees how well he was read. */
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-let guessFor = '';
+let guessFor = '', guessBy = '';   // guessBy: the guesser's initials, "DS" (Doug: privacy)
+const cleanIni = (v) => String(v || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
 let rawHash = location.hash.slice(1);
 { const t = rawHash.indexOf('~');
   if (t > 0) {
     // The name arrives from a URL, so it is length-capped here and escaped everywhere it is shown.
-    try { guessFor = decodeURIComponent(rawHash.slice(0, t)).trim().slice(0, 24); } catch (e) {}
+    const head = rawHash.slice(0, t), s = head.indexOf('*');
+    try { guessFor = decodeURIComponent(s >= 0 ? head.slice(0, s) : head).trim().slice(0, 24); } catch (e) {}
+    if (s >= 0) guessBy = cleanIni(head.slice(s + 1));
     rawHash = rawHash.slice(t + 1);
   } }
 let shared = rawHash.length > 1 && decodeState(rawHash);
 const guessedFor = shared ? guessFor : '';   // you opened a guess made about you
+const guessedBy = shared ? guessBy : '';
 
 /* Doug's note, with the Social Network clip attached: the moment that made
    Facemash was comparison, not data. A shared link already carries the sender's
@@ -2066,7 +2077,7 @@ let theirs = shared && picks.length
   ? { picks: picks.slice(), state: Object.assign({}, state) } : null;
 function ownIt() {   // the moment they change anything, the result is theirs, not the sender's
   if (!shared) return;
-  shared = false; guessFor = '';
+  shared = false; guessFor = ''; guessBy = '';
   const l = $('#lede'); if (l && ORIG_LEDE) l.innerHTML = ORIG_LEDE;
 }
 
@@ -2417,6 +2428,15 @@ function ribbon(el, p) {
    the bit that makes the screenshot unmistakably this and not a personality test. */
 const CARD_W = 1080, CARD_H = 1350;   // 4:5, the tallest a feed will show uncropped
 
+/* Doug, Tuesday 15 December 2026, on Boischatel: "Where the hell is that? I thought I
+   knew most towns." Say which big city it sits near, from the routed drive time. */
+function whereLine(p) {
+  const d = p.prox ? p.prox.drive_min_to_big_city : null, c = p.prox ? p.prox.nearest_big_city : null;
+  if (d == null || !c || d === 0) return '';
+  if (d < 90) return `${Math.max(5, Math.round(d / 5) * 5)} min from ${c}`;
+  const h = Math.floor(d / 60), m = Math.round((d % 60) / 15) * 15;
+  return d < 600 ? `${m === 60 ? h + 1 : h} h${m && m < 60 ? ` ${m} min` : ''} from ${c}` : `${Math.round(d / 60)} h from ${c}`;
+}
 async function drawCard() {
   const r = ranked.find((x) => !x.excluded);
   if (!r) return null;
@@ -2441,7 +2461,8 @@ async function drawCard() {
 
   x.fillStyle = ONINK2;
   x.font = "400 40px 'Radio Canada', sans-serif";
-  x.fillText(guessFor ? `${guessFor} belongs in` : shared ? 'They belong in' : 'You belong in', M, 200);
+  x.fillText(guessBy && guessFor ? `${guessBy} thinks U belong in` : guessFor ? `${guessFor} belongs in`
+    : shared ? 'They belong in' : 'You belong in', M, 200);
 
   // The name shrinks to fit rather than clipping, and the budget has to reserve the
   // province code AND the score plate. Budgeting for the plate alone let "Cape
@@ -2462,13 +2483,14 @@ async function drawCard() {
   x.fillStyle = SIGNAL;
   x.font = "700 54px 'Radio Canada', sans-serif";
   x.fillText(p.prov, M + nameW + 20, 322);
+  if (whereLine(p)) { x.fillStyle = ONINK2; x.font = "400 32px 'Radio Canada', sans-serif"; x.fillText(whereLine(p), M, 372); }
 
   // The map, from the same geometry the app draws. Height is CAPPED and the width
   // follows, because the two countries have very different aspect ratios: the US
   // sheet is wide and Canada's is nearly square, and a fixed width let the US map
   // run long enough to push the rows under the footer.
   const FOOT = 150, ROWS_TOP_GAP = 74;
-  const mapY = 372, MAP_MAX_H = 430;
+  const mapY = 404, MAP_MAX_H = 400;
   const k = Math.min((CARD_W - M * 2) / 1000, MAP_MAX_H / MAPGEO.height);
   const mapW = 1000 * k, mapH = MAPGEO.height * k;
   const mapX = (CARD_W - mapW) / 2;               // centred, whatever the country
@@ -2594,7 +2616,7 @@ function shareCard() {
     const top = ranked.find((r) => !r.excluded);
     const file = new File([blob], 'where-u-belong.png', { type: 'image/png' });
     const text = guessFor
-      ? `${guessFor}, I think you belong in ${top.p.name}, ${top.p.prov}. Am I right?`
+      ? `${guessFor}, ${guessBy ? `${guessBy} thinks U belong` : 'I think you belong'} in ${top.p.name}, ${top.p.prov}. Am I right?`
       : `Apparently I belong in ${top.p.name}, ${top.p.prov}. Where do you belong?`;
     if (CAN_SHARE_FILES) {
       try { await navigator.share({ files: [file], text, title: 'Where U Belong' }); return; }
@@ -2708,8 +2730,10 @@ function verdict() {
         your = other ? 'their' : 'your', subj = other ? 'they' : 'you';
   host.innerHTML = `<div class="v-main">
     <div class="v-hero v-card">
+      ${guessedFor && shared && guessedBy ? `<p class="v-kick">${esc(guessedBy)} thinks U belong in</p>` : ''}
       <h2 class="v-name">${p.name}<span class="pv">${p.prov}</span></h2>
-      <p class="v-lead">${guessedFor && shared ? 'is where somebody thinks you belong.'
+      ${whereLine(p) ? `<p class="v-where">${esc(whereLine(p))}</p>` : ''}
+      <p class="v-lead"${guessedFor && shared && guessedBy ? ' hidden' : ''}>${guessedFor && shared ? 'is where somebody thinks you belong.'
         : shared ? 'is where they belong.'
         : guessFor ? `is where ${esc(guessFor)} belongs.`
         : 'is where you belong.'}</p>
@@ -2730,10 +2754,11 @@ function verdict() {
           : `${close.toLocaleString()} other places came within 5 points.`}</p>`;
       })()}
       <canvas class="vmap" id="vmap" role="img" aria-label="Where ${esc(p.name)} is on the map"></canvas>
+      <p class="v-link">Find where you belong: ${esc(SHARE_HOST)}</p>
     </div>
 
     ${guessedFor && shared ? `<div class="v-guessed">
-        <p>Somebody answered this <b>as you</b>. Are they right?</p>
+        <p>${guessedBy ? `<b>${esc(guessedBy)}</b>` : 'Somebody'} answered this <b>as you</b>. Are they right?</p>
         <button class="v-self" id="answerSelf" type="button">Answer for yourself</button>
       </div>`
       : theirs ? '' : guessFor ? `<p class="v-invite">Send it to ${esc(guessFor)}. When they answer
@@ -2899,7 +2924,7 @@ function displayList() {
 function draw() {
   ranked = scoreAll();
   history.replaceState(null, '', picks.length
-    ? '#' + (guessFor ? encodeURIComponent(guessFor) + '~' : '') + encodeState()
+    ? '#' + (guessFor ? encodeURIComponent(guessFor) + (guessBy ? '*' + guessBy : '') + '~' : '') + encodeState()
     : location.pathname + location.search);   // keep ?us, or a reload of the US page lands on Canada
   // only the screen on show gets built. The table is 710 rows by 27 columns and
   // there is no reason to pay for it while someone is still picking.
@@ -3271,6 +3296,8 @@ function buildPicker() {
     : fwOpen
     ? `<form class="fw-form" id="fwForm"><input class="fw-in" id="fwName" maxlength="24"
         autocomplete="off" placeholder="Their first name" aria-label="Their first name">
+        <input class="fw-in fw-ini" id="fwIni" maxlength="3" autocomplete="off"
+        placeholder="Your initials" aria-label="Your initials, shown instead of your name">
         <button class="fw-go" type="submit">Start</button></form>`
     : `<button class="fw-start" id="fwStart" type="button">Guess where a friend belongs</button>`;
   const n = DEEP ? pickedTopics().length : picks.length;
@@ -3429,7 +3456,7 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('#fwStart')) {
     fwOpen = true; buildPicker(); const i = $('#fwName'); if (i) i.focus(); return; }
   if (e.target.closest('#fwStop')) {
-    guessFor = ''; fwOpen = false; buildPicker(); render(); return; }
+    guessFor = ''; guessBy = ''; fwOpen = false; buildPicker(); render(); return; }
   if (e.target.closest('#answerSelf')) {
     // Start clean: the point is to see how well they read you, so your five
     // picks have to be yours, not theirs pre-filled.
@@ -3441,7 +3468,7 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   const v = ($('#fwName').value || '').trim().slice(0, 24);
   if (!v) return;
-  guessFor = v; fwOpen = false; buildPicker(); render();
+  guessFor = v; guessBy = cleanIni(($('#fwIni') || {}).value); fwOpen = false; buildPicker(); render();
 });
 document.addEventListener('click', (e) => {
   const ch = e.target.closest('.ca-ch');
@@ -3481,7 +3508,7 @@ document.addEventListener('click', async (e) => {
     ? ` I ranked ${DEEP ? listify(pickedTopics().slice(0, 3).map((t) => t.label.toLowerCase())) : listify(picks.slice(0, 3).map((id) => SHORT[id]).filter(Boolean))} and got ${Math.round(top.fit)} out of 100.`
     : '';
   const text = !top ? 'Where do you belong in Canada?'
-    : guessFor ? `${guessFor}, I think you belong in ${top.p.name}, ${top.p.prov}. Am I right?`
+    : guessFor ? `${guessFor}, ${guessBy ? `${guessBy} thinks U belong` : 'I think you belong'} in ${top.p.name}, ${top.p.prov}. Am I right?`
     : `Apparently I belong in ${top.p.name}, ${top.p.prov}.${mine} Where do you belong?`;
   try {
     if (navigator.share) { await navigator.share({ title: 'Where U Belong', text, url: location.href }); return; }
