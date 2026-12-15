@@ -836,7 +836,51 @@ let picks = [];
    for the skiing no longer scores you on dog parks you never wanted. */
 const IMP = [['nice', 'Nice to have'], ['must', 'A must for me'], ['skip', 'Don\u2019t count it']];
 const IMP_W = { nice: 1, must: 2, skip: 0 };
-if (DEEP) Q.forEach((q) => { if (q.kind === 'flag') q.def = 'nice'; });
+// Checklist screens start blank: tap once to want it, twice for a must, leave it to skip.
+if (DEEP) Q.forEach((q) => { if (q.kind === 'flag') q.def = 'skip'; });
+
+/* Roham, Monday 14 December 2026: "still hard asf to use". Per the mobile UI skill he
+   linked (ceorkm/mobile-app-ui-design): "Selection Over Manual Input ... Include
+   icons/emojis alongside options for personality". */
+const TEMO = { weather: '\u2600\ufe0f', air: '\ud83c\udf2a\ufe0f', place: '\ud83c\udfd9\ufe0f',
+  around: '\ud83d\ude97', afford: '\ud83d\udcb0', work: '\ud83d\udcbc', outdoors: '\ud83c\udfd4\ufe0f',
+  culture: '\ud83c\udfa8', people: '\ud83d\udc65', politics: '\ud83d\uddf3\ufe0f',
+  dating: '\u2764\ufe0f', language: '\ud83d\udde3\ufe0f' };
+const QEMO = { quake: '\ud83c\udf0b', ski: '\u26f7\ufe0f', pitches: '\u26bd', sports: '\ud83c\udfdf\ufe0f',
+  net: '\ud83d\udcf6', dog: '\ud83d\udc15', arts: '\ud83c\udfa8', food: '\ud83e\udd55',
+  learn: '\ud83d\udcda', health: '\ud83c\udfe5', volunteer: '\ud83e\udd1d', jobs: '\ud83d\udcbc',
+  mix: '\ud83c\udf0d', stretch: '\ud83c\udfe0', pay: '\ud83d\udcb5' };
+const OEMO = {
+  summer: { h1: '\ud83d\ude0e', h2: '\ud83d\ude42', h3: '\ud83d\ude10', h4: '\ud83e\udd75', h5: '\ud83e\udee0' },
+  swing: { big: '\ud83c\udf42', bigish: '\ud83c\udf24\ufe0f', mid: '\ud83e\udd37', mildish: '\ud83c\udf21\ufe0f', mild: '\ud83c\udf34' },
+  rain: { dry: '\ud83c\udf35', drier: '\u2602\ufe0f', mid: '\ud83e\udd37', wetter: '\ud83c\udf27\ufe0f', wet: '\ud83d\udca7' },
+  snow: { none: '\ud83d\udeab', some: '\ud83c\udf28\ufe0f', lots: '\u2603\ufe0f' },
+  sun: { yes: '\u2600\ufe0f', grey: '\u2601\ufe0f' },
+  smoke: { deal: '\ud83d\udeab', less: '\ud83d\ude37' },
+  size: { village: '\ud83c\udf3e', town: '\ud83c\udfe1', small: '\ud83c\udfd8\ufe0f', mid: '\ud83c\udfd9\ufe0f', big: '\ud83c\udf06' },
+  prox: { in: '\ud83c\udfd9\ufe0f', hour: '\ud83d\ude97', half: '\ud83d\udee3\ufe0f', far: '\ud83c\udf32' },
+  water: { ocean: '\ud83c\udf0a', lake: '\ud83d\udef6', any: '\ud83d\udca7' },
+  transit: { t1: '\ud83d\ude99', t2: '\ud83d\ude8c', t3: '\ud83d\ude86', t4: '\ud83d\udea6', t5: '\ud83d\ude87' },
+  commute: { c1: '\ud83d\ude97', c2: '\ud83d\ude24', c3: '\u23f1\ufe0f', c4: '\u23f2\ufe0f', c5: '\ud83d\udeb6' },
+  politics: { left: '\u2b05\ufe0f', centre: '\u2194\ufe0f', right: '\u27a1\ufe0f' },
+  growth: { grow: '\ud83d\udcc8', steady: '\u2696\ufe0f' },
+  age: { young: '\ud83e\uddd1', mixed: '\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67', older: '\ud83d\udc74' },
+  kids: { many: '\ud83d\udc76', few: '\ud83e\uddd8' },
+  single: { single: '\ud83d\udc83', settled: '\ud83d\udc91' },
+  gender: { women: '\ud83d\udc69', even: '\u2696\ufe0f', men: '\ud83d\udc68' },
+  faith: { christian: '\u26ea', muslim: '\ud83d\udd4c', jewish: '\ud83d\udd4d', sikh: '\u262c',
+    hindu: '\ud83d\uded5', buddhist: '\u2638\ufe0f', none: '\ud83c\udfdb\ufe0f' },
+  french: { yes: '\ud83d\udde3\ufe0f', some: '\ud83d\udc4c' },
+  hazard: { wildfire: '\ud83d\udd25', hurricane: '\ud83c\udf00', tornado: '\ud83c\udf2a\ufe0f', flood: '\ud83c\udf0a',
+    coastal: '\ud83c\udfd6\ufe0f', quake: '\ud83c\udf0b', any: '\ud83d\udee1\ufe0f' } };
+OEMO.worship = OEMO.faith;
+/* the three sliders become four tap cards each. Values sit inside each slider's own
+   range, so scoring and old links are untouched; "set an exact number" keeps the slider. */
+const PRESETS = {
+  winter: [[2, '\ud83c\udf24\ufe0f', 'Mild'], [-5, '\ud83e\udde5', 'Chilly'], [-12, '\ud83e\udd76', 'Cold'], [-20, '\u2744\ufe0f', 'Deep freeze']],
+  cost: [[300, '\ud83c\udfe0', 'Tight'], [500, '\ud83c\udfe1', 'Middle'], [750, '\ud83c\udfd8\ufe0f', 'Comfortable'], [1100, '\ud83c\udff0', 'Plenty', '$1M and up']],
+  rent: [[900, '\ud83d\udecf\ufe0f', 'Tight'], [1300, '\ud83c\udfe0', 'Middle'], [1800, '\ud83c\udfe1', 'Comfortable'], [2500, '\ud83c\udff0', 'Plenty']] };
+const exactOpen = {};
 Q.forEach((q) => { state[q.id] = q.def; });
 let selected = null;
 let showAll = false;
@@ -1519,7 +1563,7 @@ function verdict() {
     // the badge is the rank you gave it: in deep mode that is the topic's rank,
     // so Winter and Heat both read 1 under Weather, not 1 and 2. Only rows with
     // something to answer get a Change button.
-    const rk = DEEP ? pickedTopics().indexOf(topicOf(id)) + 1 : i + 1, ai = askList().indexOf(id);
+    const rk = DEEP ? pickedTopics().indexOf(topicOf(id)) + 1 : i + 1, ai = stepOf(id);
     const sc = r.cells[id], val = q.show(p);
     const bar = sc == null ? '' :
       `<span class="ca-bar"><i style="width:${Math.round(sc*100)}%;background:${rampOf(sc*100)}"></i></span>`;
@@ -1539,7 +1583,7 @@ function verdict() {
   const you = other ? 'them' : 'you', You = other ? 'They' : 'You',
         your = other ? 'their' : 'your', subj = other ? 'they' : 'you';
   host.innerHTML = `<div class="v-main">
-    <div class="v-hero">
+    <div class="v-hero v-card">
       <h2 class="v-name">${p.name}<span class="pv">${p.prov}</span></h2>
       <p class="v-lead">${guessedFor && shared ? 'is where somebody thinks you belong.'
         : shared ? 'is where they belong.'
@@ -1738,7 +1782,7 @@ function draw() {
     : location.pathname + location.search);   // keep ?us, or a reload of the US page lands on Canada
   // only the screen on show gets built. The table is 710 rows by 27 columns and
   // there is no reason to pay for it while someone is still picking.
-  if (screen === 'result') { verdict(); drawVmap(); return; }
+  if (screen === 'result') { verdict(); drawVmap(); if (reveal) { reveal = false; countUp(); } return; }
   if (screen !== 'explore') return;
   drawExplore();
 }
@@ -1898,7 +1942,20 @@ let exView = 'list';        // list | map | table
    (skiing, pro sports, the arts...) still count, but they get no screen of their
    own: five screens of "nothing to set here" read as broken. A topic that is all
    flags asks nothing and goes straight into the score. */
-const askList = () => picks;   // every pick gets a screen now, flags included (see IMP)
+/* A screen is a list of question ids. Yes/no items in one topic share a single
+   checklist screen; everything else gets its own. */
+const isFlagQ = (id) => { const q = Q.find((x) => x.id === id); return DEEP && !!q && q.kind === 'flag'; };
+const askList = () => {
+  if (!DEEP) return picks.map((id) => [id]);
+  const out = [];
+  for (const t of pickedTopics()) {
+    const ids = picks.filter((x) => topicOf(x) === t);
+    ids.filter((x) => !isFlagQ(x)).forEach((x) => out.push([x]));
+    const f = ids.filter(isFlagQ); if (f.length) out.push(f);
+  }
+  return out;
+};
+const stepOf = (id) => askList().findIndex((s) => s.includes(id));
 
 
 /* the landing map: the country, every place it ranks as a dot, and a pin
@@ -1942,7 +1999,17 @@ function paintMap(c, place) {
   x.restore();
 }
 
+let reveal = true;   // the first look at a result counts the score up
+function countUp() {
+  const el = $('.v-num'); if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const end = +el.textContent, t0 = performance.now(), dur = 900;
+  const tick = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    const n = $('.v-num'); if (!n) return;
+    n.textContent = Math.round(end * e); if (k < 1) requestAnimationFrame(tick); };
+  el.textContent = '0'; requestAnimationFrame(tick);
+}
 function goTo(s) {
+  if (s === 'result' && screen !== 'result') reveal = true;
   screen = s;
   root.dataset.screen = s;
   if (s === 'ask') {
@@ -2029,10 +2096,9 @@ MOBILE.addEventListener('change', () => { selected = null; render(); });
 /* deep mode: say which topic this question belongs to and how far through it you are */
 function deepLine(q, who) {
   const ts = pickedTopics(), t = topicOf(q.id), ti = ts.indexOf(t);
-  const inT = askList().filter((x) => topicOf(x) === t), k = inT.indexOf(q.id);
+  const inT = askList().filter((s) => topicOf(s[0]) === t), k = inT.findIndex((s) => s.includes(q.id));
   const rank = ['top', 'second', 'third', 'fourth', 'fifth'][ti] || 'a';
-  return `<span class="q-rank">${ti + 1}</span>${t.label}, ${who} ${rank} priority${
-    inT.length > 1 ? ` \u00b7 question ${k + 1} of ${inT.length}` : ''}`;
+  return `<span class="q-rank">${ti + 1}</span>${t.label}, ${who} ${rank} priority`;
 }
 
 /* ---------- survey ----------
@@ -2050,8 +2116,9 @@ function buildPicker() {
       return `<button class="pk${i >= 0 ? ' on' : ''}" type="button" data-topic="${t.id}"
         aria-pressed="${i >= 0}"${full ? ' disabled aria-disabled="true"' : ''}
         aria-label="${t.label}${i >= 0 ? `, ranked ${i+1}` : ''}"
-        >${i >= 0 ? `<span class="pk-n">${i + 1}</span>` : ''}${t.label}</button>`;
+        >${i >= 0 ? `<span class="pk-n">${i + 1}</span>` : ''}<span class="pk-e">${TEMO[t.id] || ''}</span><span class="pk-t">${t.label}</span></button>`;
     }).join('');
+    host.classList.add('tiles');
     host.classList.toggle('full', ts.length >= MAX_PICKS);
   } else
   host.innerHTML = PICKABLE.map((q) => {
@@ -2087,42 +2154,67 @@ function buildPicker() {
 
 /* the control for one question. Shared by the solo ask screen. */
 function controlHTML(q) {
-  if (q.kind === 'range') return `<div class="slider-row">
+  if (q.kind === 'range' && PRESETS[q.id]) {
+    const ps = PRESETS[q.id], cur = state[q.id];
+    return `<div class="opts opts-big opts-grid">${ps.map(([v, e, l]) =>
+      `<button class="opt preset" type="button" data-pq="${q.id}" data-pv="${v}" aria-pressed="${cur === v}">
+        <span class="oe">${e}</span><span>${l}<small>${PRESETS[q.id].find((p) => p[0] === v)[3] || q.fmt(v)}</small></span></button>`).join('')}</div>
+      <button class="exact" type="button" data-exact="${q.id}">${exactOpen[q.id] ? 'Hide the exact number' : 'Set an exact number'}</button>
+      ${exactOpen[q.id] ? rangeHTML(q) : ''}`;
+  }
+  if (q.kind === 'range') return rangeHTML(q);
+  return controlRest(q);
+}
+function rangeHTML(q) {
+  return `<div class="slider-row">
       <button class="step" type="button" data-step="${q.id}" data-dir="-1" aria-label="Lower ${q.label}">&minus;</button>
       <input type="range" id="r-${q.id}" min="${q.min}" max="${q.max}"
         step="${q.step}" value="${state[q.id]}" aria-label="${q.label}">
       <button class="step" type="button" data-step="${q.id}" data-dir="1" aria-label="Raise ${q.label}">+</button>
       <span class="readout" id="o-${q.id}">${q.fmt(state[q.id])}</span></div>
     <div class="scale-ends"><span>${q.ends[0]}</span><span>${q.ends[1]}</span></div>`;
+}
+function controlRest(q) {
   if (q.kind === 'flag' && DEEP) return `<p class="q-ask">${q.want}. How much does it matter?</p>
     <div class="opts opts-big">${IMP.map(([v,l]) => `<button class="opt" data-q="${q.id}" data-v="${v}"
       aria-pressed="${state[q.id]===v}">${l}</button>`).join('')}</div>`;
   if (q.kind === 'flag') return `<p class="q-flag">${q.want}.</p>
     <p class="q-flagnote">Nothing to set here. You picked it, so it counts.</p>`;
-  return `<div class="opts opts-big">${q.opts.map(([v,l]) => `<button class="opt" data-q="${q.id}" data-v="${v}"
-      aria-pressed="${state[q.id]===v}">${l}</button>`).join('')}</div>`;
+  const em = OEMO[q.id] || {};
+  return `<div class="opts opts-big${q.opts.length > 5 ? ' opts-grid' : ''}">${q.opts.map(([v,l]) => `<button class="opt" data-q="${q.id}" data-v="${v}"
+      aria-pressed="${state[q.id]===v}">${em[v] ? `<span class="oe">${em[v]}</span>` : ''}<span>${l}</span></button>`).join('')}</div>`;
+}
+
+const CK_TAG = { nice: 'Want it', must: 'A must', skip: '' };
+function checklistHTML(ids) {
+  return `<p class="q-ask">Which of these do you want?</p>
+    <p class="q-hint">Tap once if you\u2019d like it. Tap again if it\u2019s a must. Leave the rest.</p>
+    <div class="chk">${ids.map((x) => { const qq = Q.find((y) => y.id === x), st = state[x] || 'skip';
+      return `<button class="ck" type="button" data-ck="${x}" data-st="${st}" aria-pressed="${st !== 'skip'}">
+        <span class="oe">${QEMO[x] || ''}</span><span class="ck-l">${qq.want || qq.label}</span>
+        <b class="ck-tag">${CK_TAG[st]}</b></button>`; }).join('')}</div>`;
 }
 
 /* one question, filling the screen, in rank order. */
 function buildAsk() {
-  const id = askList()[askIdx]; if (!id) return;
-  const q = Q.find((x) => x.id === id);
+  const stp = askList()[askIdx]; if (!stp) return;
+  const id = stp[0], q = Q.find((x) => x.id === id);
   const who = guessFor ? `${esc(guessFor)}\u2019s` : 'your';
   const nth = [`${who} top priority`, `${who} second priority`, `${who} third priority`,
                `${who} fourth priority`, `${who} fifth priority`][askIdx] || 'a priority';
   $('#askProg').textContent = `Question ${askIdx + 1} of ${askList().length}`;
-  $('#askTitle').textContent = q.label;
+  $('#askTitle').textContent = isFlagQ(id) ? topicOf(id).label : q.label;
   // a picked topic with nothing to answer (all flags) never gets a screen, so the
   // first screen says where it went instead of skipping a number silently
   const free = DEEP && askIdx === 0
-    ? pickedTopics().filter((t) => !askList().some((x) => topicOf(x) === t)) : [];
+    ? pickedTopics().filter((t) => !askList().some((s) => topicOf(s[0]) === t)) : [];
   $('#qs').innerHTML = `<div class="q q-solo">
       ${free.length ? `<p class="q-hint">${listify(free.map((t) => t.label))} ${free.length > 1
         ? 'need no answers. They count' : 'needs no answers. It counts'} just for being picked.</p>` : ''}
       <p class="q-rankline">${DEEP ? deepLine(q, who) : `<span class="q-rank">${askIdx + 1}</span>This is ${nth}`}</p>
-      ${q.ask ? `<p class="q-ask">${q.ask}</p>` : ''}
+      ${isFlagQ(id) ? checklistHTML(stp) : `${q.ask ? `<p class="q-ask">${q.ask}</p>` : ''}
       <p class="q-hint">${q.hint}</p>
-      ${controlHTML(q)}
+      ${controlHTML(q)}`}
     </div>`;
   $('#askdots').innerHTML = askList().map((_, i) =>
     `<span class="dot${i === askIdx ? ' on' : i < askIdx ? ' done' : ''}"></span>`).join('');
@@ -2148,6 +2240,8 @@ $('#qs').addEventListener('input', (e) => {
   if (e.target.type !== 'range') return;
   const id = e.target.id.slice(2), q = Q.find((x) => x.id === id);
   state[id] = +e.target.value; $('#o-'+id).textContent = q.fmt(+e.target.value);
+  document.querySelectorAll(`.preset[data-pq="${id}"]`).forEach((b) =>
+    b.setAttribute('aria-pressed', +b.dataset.pv === state[id]));
   ownIt(); render();
 });
 $('#qs').addEventListener('click', (e) => {
@@ -2162,6 +2256,28 @@ $('#qs').addEventListener('click', (e) => {
     if (inp) inp.value = state[id];
     if (out) out.textContent = q.fmt(state[id]);
     render();
+    return;
+  }
+  const ck = e.target.closest('.ck');
+  if (ck) {
+    const id = ck.dataset.ck, nx = { skip: 'nice', nice: 'must', must: 'skip' }[state[id] || 'skip'];
+    state[id] = nx; ownIt();
+    ck.dataset.st = nx; ck.setAttribute('aria-pressed', nx !== 'skip');
+    ck.querySelector('.ck-tag').textContent = CK_TAG[nx];
+    render(); return;
+  }
+  const ex = e.target.closest('.exact');
+  if (ex) { exactOpen[ex.dataset.exact] = !exactOpen[ex.dataset.exact]; buildAsk(); return; }
+  const pr = e.target.closest('.preset');
+  if (pr) {
+    const id = pr.dataset.pq; state[id] = +pr.dataset.pv; ownIt();
+    pr.closest('.opts').querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-pressed', b === pr));
+    const inp = $('#r-' + id), out = $('#o-' + id);
+    if (inp) inp.value = state[id];
+    if (out) out.textContent = Q.find((x) => x.id === id).fmt(state[id]);
+    render();
+    if (screen === 'ask') { const at = askIdx;
+      setTimeout(() => { if (screen === 'ask' && askIdx === at) nextQ(); }, 260); }
     return;
   }
   const o = e.target.closest('.opt');

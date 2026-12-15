@@ -739,3 +739,54 @@ input[type=range]:focus-visible { outline: 2px solid var(--hot); outline-offset:
   .vmap { height: 210px; }
 }
 @media (max-width: 760px) { .cswitch { padding-right: var(--gut); } }
+
+/* ---------- quiz feel (Roham, Monday 14 December 2026: "still hard asf to use").
+   Mobile UI skill he linked: emoji on options, selection over input, tap targets
+   44px+, design the peak. Softer corners so cards read as tappable. ---------- */
+.picker.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.picker.tiles .pk { position: relative; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 0.35rem; min-height: 96px; padding: 0.9rem 0.6rem; text-align: center;
+  border-radius: 14px; font-size: var(--t-s); line-height: 1.2; }
+.picker.tiles .pk-e { font-size: 1.9rem; line-height: 1; }
+.picker.tiles .pk-n { position: absolute; top: 8px; left: 8px; margin: 0; border-radius: 50%; }
+.picker.tiles .pk.on { transform: scale(1.02); }
+.pk { transition: transform 0.12s ease, background 0.12s ease; }
+@media (min-width: 761px) { .picker.tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.opt { border-radius: 12px; display: flex; align-items: center; gap: 0.75rem; text-align: left;
+  transition: transform 0.1s ease, background 0.12s ease; }
+.opt:active, .ck:active, .pk:active { transform: scale(0.97); }
+.opt .oe, .ck .oe { font-size: 1.6rem; line-height: 1; flex: 0 0 auto; width: 2rem; text-align: center; }
+.opts-big .opt { padding: 0.85rem 1rem; min-height: 56px; font-size: var(--t-m); }
+.opts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.opt.preset { flex-direction: column; justify-content: center; text-align: center; gap: 0.3rem; min-height: 104px; }
+.opt.preset small { display: block; font-size: var(--t-xs); font-weight: 600; opacity: 0.75; margin-top: 0.15rem; }
+.exact { font: inherit; font-size: var(--t-xs); font-weight: 700; background: none; border: 0;
+  color: var(--on-stock-2); text-decoration: underline; cursor: pointer; padding: 0.9rem 0 0.4rem; }
+.exact + .slider-row { margin-top: 0.4rem; }
+
+.chk { display: grid; gap: 8px; }
+.ck { font: inherit; font-size: var(--t-m); font-weight: 600; display: flex; align-items: center; gap: 0.75rem;
+  text-align: left; padding: 0.85rem 1rem; min-height: 60px; cursor: pointer; border-radius: 12px;
+  border: 1px solid var(--on-stock-3); background: transparent; color: var(--on-stock);
+  transition: transform 0.1s ease, background 0.12s ease; }
+.ck-l { flex: 1 1 auto; }
+.ck-tag { font-size: var(--t-xs); text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; }
+.ck[data-st="nice"] { background: color-mix(in srgb, var(--signal) 14%, transparent); border-color: var(--signal); }
+.ck[data-st="nice"] .ck-tag { color: var(--signal); }
+.ck[data-st="must"] { background: var(--signal); border-color: var(--signal); color: #fff; }
+.ck:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+@media (min-width: 761px) { .chk { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.q.q-solo { border-radius: 16px; }
+.ab-main, .navslot .ab-back, .v-big, .v-share, .v-again, .fw-start { border-radius: 10px; }
+.actionbar .ab-main, .actionbar .ab-back { border-radius: 0; }
+
+.v-card { background: var(--stock); border-radius: 18px; margin: 1rem var(--gut) 0;
+  box-shadow: 0 6px 24px rgba(13,26,48,0.10); text-align: center; }
+.v-card .v-line, .v-card .v-score, .v-card .v-rare { margin-left: auto; margin-right: auto; }
+.v-card .v-num { display: inline-block; font-size: 2.4rem; animation: vpop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.9s both; }
+@keyframes vpop { from { transform: scale(1); } 50% { transform: scale(1.25); } to { transform: scale(1); } }
+.v-card .v-name { animation: vrise 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes vrise { from { transform: translateY(14px) scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .v-card .v-num, .v-card .v-name { animation: none; } }
