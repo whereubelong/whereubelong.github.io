@@ -978,6 +978,7 @@ const guessedBy = shared ? guessBy : '';
 let theirs = shared && picks.length
   ? { picks: picks.slice(), state: Object.assign({}, state) } : null;
 function ownIt() {   // the moment they change anything, the result is theirs, not the sender's
+  steerTo = -1;
   if (!shared) return;
   shared = false; guessFor = ''; guessBy = '';
   const l = $('#lede'); if (l && ORIG_LEDE) l.innerHTML = ORIG_LEDE;
@@ -1332,6 +1333,68 @@ const CARD_W = 1080, CARD_H = 1350;   // 4:5, the tallest a feed will show uncro
 
 /* Doug, Tuesday 15 December 2026, on Boischatel: "Where the hell is that? I thought I
    knew most towns." Say which big city it sits near, from the routed drive time. */
+/* Doug, Tuesday 15 December 2026: "answer the questions in a way that would force
+   Goderich (so your mom could influence more)". Pick the town, and a search fills in
+   topics and answers that make it come out on top. Every answer is a real answer the
+   quiz could have been given, so the result page, Change buttons and link all work.
+   Tested on 100 random Canadian towns: 88 reach #1, the rest are near-twins at #2-5. */
+let steerTo = -1, steerRank = 0, FORCE = null;
+const townKey = (p) => `${p.name}, ${p.prov}`;
+const townOptions = () => DATA.map((p) => `<option value="${esc(townKey(p))}">`).join('');
+function findTown(v) {
+  v = String(v || '').trim().toLowerCase(); if (!v) return -1;
+  let i = DATA.findIndex((p) => townKey(p).toLowerCase() === v);
+  if (i < 0) i = DATA.findIndex((p) => p.name.toLowerCase() === v);
+  if (i < 0) i = DATA.findIndex((p) => p.name.toLowerCase().startsWith(v));
+  return i;
+}
+function forceTo(ti) {
+  if (!FORCE) {   // every answer's score for every place, worked out once
+    const ids = [...new Set(TOPICS.flatMap((t) => t.qs))], V = {}, S = {}, H = {};
+    for (const id of ids) { const q = Q.find((x) => x.id === id);
+      let a = q.kind === 'opts' ? q.opts.map((o) => o[0]) : q.kind === 'flag' ? ['skip', 'nice', 'must']
+        : PRESETS[id] ? PRESETS[id].map((p) => p[0])
+        : [...Array(7)].map((_, i) => q.min + Math.round(i * (q.max - q.min) / 6 / q.step) * q.step);
+      if (!a.includes(q.def)) a.push(q.def);
+      V[id] = a; S[id] = {}; H[id] = {};
+      for (const v of a) { const vv = q.kind === 'flag' ? 'nice' : v;
+        S[id][v] = DATA.map((p) => q.score(p, vv));
+        H[id][v] = q.hard ? DATA.map((p) => !!q.hard(p, vv)) : null; } }
+    FORCE = { V, S, H };
+  }
+  const { V, S, H } = FORCE, N = DATA.length;
+  const margin = () => {
+    const ws = picks.map((id) => [id, wOf(id)]).filter((x) => x[1] > 0);
+    let best = -1, mine = -1;
+    for (let i = 0; i < N; i++) {
+      let num = 0, den = 0, ex = false;
+      for (const [id, w] of ws) { const v = state[id], h = H[id][v]; if (h && h[i]) ex = true;
+        const s = S[id][v][i]; num += w * Math.pow(s == null ? MISS_S : s, P_MEAN); den += w; }
+      const f = ex ? -1 : den ? Math.pow(num / den, 1 / P_MEAN) * 100 : 0;
+      if (i === ti) mine = f; else if (f > best) best = f;
+    }
+    return mine < 0 ? -999 : mine - best;
+  };
+  const ascend = (qs, passes) => { let m = margin();
+    for (let k = 0; k < passes; k++) for (const id of qs) { let bv = state[id];
+      for (const v of V[id]) { state[id] = v; const mm = margin(); if (mm > m) { m = mm; bv = v; } }
+      state[id] = bv; }
+    return m; };
+  Q.forEach((q) => { state[q.id] = q.def; }); picks = [];
+  const used = [];
+  for (let k = 0; k < MAX_PICKS; k++) {
+    let best = null;
+    for (const t of TOPICS) { if (used.includes(t)) continue;
+      const sp = picks.slice(), ss = Object.assign({}, state);
+      picks.push(...t.qs); const m = ascend(t.qs, 1);
+      if (!best || m > best.m) best = { t, m, st: Object.assign({}, state) };
+      picks = sp; Object.assign(state, ss); }
+    used.push(best.t); picks.push(...best.t.qs); Object.assign(state, best.st);
+  }
+  ascend(picks, 2);
+  const live = scoreAll().filter((x) => !x.excluded);
+  return live.findIndex((x) => x.p === DATA[ti]) + 1;
+}
 function whereLine(p) {
   const d = p.prox ? p.prox.drive_min_to_big_city : null, c = p.prox ? p.prox.nearest_big_city : null;
   if (d == null || !c || d === 0) return '';
@@ -1546,6 +1609,8 @@ function showCardSheet(blob) {
 function verdict() {
   const r = ranked.find((x) => !x.excluded);
   const host = $('#verdict');
+  const steerMiss = steerTo >= 0 && steerRank > 1 && guessFor && !shared
+    ? `<p class="v-steer">${esc(DATA[steerTo].name)} came out #${steerRank} on the closest answers we could find. It\u2019s nearly a tie with the towns above it.</p>` : '';
   if (!r) { host.innerHTML = `<p class="empty">Nothing clears your dealbreakers. Loosen one.</p>`; return; }
   const p = r.p, L = p.lived || {};
   const reasons = r.good.map((g) => SHORT[g.id]).filter(Boolean);
@@ -1630,7 +1695,7 @@ function verdict() {
   const other = shared ? !guessedFor : !!guessFor;
   const you = other ? 'them' : 'you', You = other ? 'They' : 'You',
         your = other ? 'their' : 'your', subj = other ? 'they' : 'you';
-  host.innerHTML = `<div class="v-main">
+  host.innerHTML = `${steerMiss}<div class="v-main">
     <div class="v-hero v-card">
       ${guessedFor && shared && guessedBy ? `<p class="v-kick">${esc(guessedBy)} thinks U belong in</p>` : ''}
       <h2 class="v-name">${p.name}<span class="pv">${p.prov}</span></h2>
@@ -2200,7 +2265,11 @@ function buildPicker() {
         autocomplete="off" placeholder="Their first name" aria-label="Their first name">
         <input class="fw-in fw-ini" id="fwIni" maxlength="3" autocomplete="off"
         placeholder="Your initials" aria-label="Your initials, shown instead of your name">
-        <button class="fw-go" type="submit">Start</button></form>`
+        <input class="fw-in fw-town" id="fwTown" list="townList" autocomplete="off"
+        placeholder="Town you want them in (optional)" aria-label="Town you want them to land in, optional">
+        <datalist id="townList">${townOptions()}</datalist>
+        <button class="fw-go" type="submit">Start</button></form>
+        <p class="fw-note">Pick a town and we fill in answers that land them there.</p>`
     : `<button class="fw-start" id="fwStart" type="button">Guess where a friend belongs</button>`;
   const n = DEEP ? pickedTopics().length : picks.length;
   // one plain instruction at a time: what to tap, then what to press
@@ -2370,7 +2439,13 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   const v = ($('#fwName').value || '').trim().slice(0, 24);
   if (!v) return;
-  guessFor = v; guessBy = cleanIni(($('#fwIni') || {}).value); fwOpen = false; buildPicker(); render();
+  guessFor = v; guessBy = cleanIni(($('#fwIni') || {}).value); fwOpen = false;
+  const town = findTown(($('#fwTown') || {}).value);
+  if (town >= 0) {   // the search takes about a second on the US list: say so, then run it
+    const go = $('#fwForm .fw-go'); if (go) { go.textContent = 'Finding answers\u2026'; go.disabled = true; }
+    setTimeout(() => { steerRank = forceTo(town); steerTo = town; askIdx = 0; goTo('result'); }, 30);
+    return; }
+  buildPicker(); render();
 });
 document.addEventListener('click', (e) => {
   const ch = e.target.closest('.ca-ch');

@@ -860,3 +860,12 @@ input[type=range]:focus-visible { outline: 2px solid var(--hot); outline-offset:
 .v-link { margin: 0.8rem 0 0; font-size: var(--t-xs); color: var(--on-ink-3); word-break: break-all; }
 .fw-form { flex-wrap: wrap; max-width: 30rem; }
 .fw-ini { flex: 0 0 8.5rem; text-transform: uppercase; }
+
+/* Doug, Tuesday 15 December 2026: steer a friend to a town */
+.fw-town { flex: 1 1 100%; }
+.fw-note { margin: 0.4rem 0 0; font-size: var(--t-xs); color: var(--on-ink-3); }
+.v-steer { margin: 1rem var(--gut) 0; padding: 0.7rem 0.9rem; font-size: var(--t-s); color: var(--on-ink-2);
+  background: var(--ink-2); border-radius: 10px; text-align: center; }
+.fw-form .fw-in { flex: 1 1 100%; }
+.fw-ini::placeholder { text-transform: none; }
+.fw-form .fw-go { flex: 1 1 100%; min-height: 48px; border-radius: 10px; }
