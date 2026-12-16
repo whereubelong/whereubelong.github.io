@@ -2732,7 +2732,10 @@ function shareCard() {
       ? `${guessFor}, ${guessBy ? `${guessBy} thinks U belong` : 'I think you belong'} in ${top.p.name}, ${top.p.prov}. Am I right?`
       : `Apparently I belong in ${top.p.name}, ${top.p.prov}. Where do you belong?`;
     if (CAN_SHARE_FILES) {
-      try { await navigator.share({ files: [file], text, title: 'Where U Belong' }); return; }
+      // Doug, Wednesday 16 December 2026: his guess arrived as a picture and text with no
+      // link, so it could not be opened. The link rides in the text; url is dropped by
+      // most share targets when files are attached.
+      try { await navigator.share({ files: [file], text: `${text} ${location.href}`, title: 'Where U Belong' }); return; }
       catch (e) { if (e && e.name === 'AbortError') return; }
     }
     showCardSheet(blob);
