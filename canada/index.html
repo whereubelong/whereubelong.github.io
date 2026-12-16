@@ -2745,6 +2745,10 @@ function verdict() {
   const steerMiss = steerTo >= 0 && steerRank > 1 && guessFor && !shared
     ? `<p class="v-steer">${esc(DATA[steerTo].name)} came out #${steerRank} on the closest answers we could find. It\u2019s nearly a tie with the towns above it.</p>` : '';
   if (!r) { host.innerHTML = `<p class="empty">Nothing clears your dealbreakers. Loosen one.</p>`; return; }
+  // every pick set to skip: there is nothing to rank on, so say that instead of a 0-point town
+  if (!picks.some((id) => wOf(id) > 0)) { host.innerHTML = `<p class="empty">Everything you picked is set to skip,
+    so there\u2019s nothing to rank on. Go back and choose at least one thing you want.</p>
+    <div class="v-foot"><button class="v-again" id="vagain">Start over</button></div>`; return; }
   const p = r.p, L = p.lived || {};
   const reasons = r.good.map((g) => SHORT[g.id]).filter(Boolean);
   const against = r.bad && r.bad.s < 0.45 ? SHORT[r.bad.id] : null;
