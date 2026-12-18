@@ -1414,8 +1414,8 @@ function townLinks(p) {
   const nm = p.name.replace(/\s*\([^)]*\)\s*$/, ''), full = `${nm}, ${PROV_NAME[p.prov] || p.prov}`;
   const wiki = `https://en.wikipedia.org/wiki/Special:Search?go=Go&search=${encodeURIComponent(full)}`;
   const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(full)}`;
-  return `<p class="v-learn"><a href="${wiki}" target="_blank" rel="noopener">\ud83d\udcd6 About ${esc(nm)}</a><a
-    href="${maps}" target="_blank" rel="noopener">\ud83d\uddfa\ufe0f Map</a></p>`;
+  return `<p class="v-learn"><a href="${wiki}" target="_blank" rel="noopener"><span aria-hidden="true">\ud83d\udcd6</span>About ${esc(nm)}</a><a
+    href="${maps}" target="_blank" rel="noopener"><span aria-hidden="true">\ud83d\uddfa\ufe0f</span>Map</a></p>`;
 }
 function whereLine(p) {
   const d = p.prox ? p.prox.drive_min_to_big_city : null, c = p.prox ? p.prox.nearest_big_city : null;
@@ -1728,12 +1728,11 @@ function verdict() {
     <div class="v-hero v-card">
       ${guessedFor && shared && guessedBy ? `<p class="v-kick">${esc(guessedBy)} thinks U belong in</p>` : ''}
       <h2 class="v-name">${p.name}<span class="pv">${p.prov}</span></h2>
-      ${whereLine(p) ? `<p class="v-where">${esc(whereLine(p))}</p>` : ''}
       <p class="v-lead"${guessedFor && shared && guessedBy ? ' hidden' : ''}>${guessedFor && shared ? 'is where somebody thinks you belong.'
         : shared ? 'is where they belong.'
         : guessFor ? `is where ${esc(guessFor)} belongs.`
         : 'is where you belong.'}</p>
-      ${townLinks(p)}
+      ${whereLine(p) ? `<p class="v-where">${esc(whereLine(p))}</p>` : ''}
       <p class="v-line">${reasons.length ? `It gets ${you} ${listify(reasons)}.` : `It is the closest thing to what ${subj} asked for.`}
         ${against ? `<span class="cut">${You} give up ${against}.</span>` : ''}</p>
       <p class="v-score">Fit <b class="v-num">${Math.round(r.fit)}</b> out of 100${
@@ -1751,7 +1750,8 @@ function verdict() {
           : `${close.toLocaleString()} other places came within 5 points.`}</p>`;
       })()}
       <canvas class="vmap" id="vmap" role="img" aria-label="Where ${esc(p.name)} is on the map"></canvas>
-      <p class="v-link">Find where you belong: ${esc(SHARE_HOST)}</p>
+      ${townLinks(p)}
+      <p class="v-link">Find where you belong<br><b>${esc(SHARE_HOST)}</b></p>
     </div>
 
     ${guessedFor && shared ? `<div class="v-guessed">
