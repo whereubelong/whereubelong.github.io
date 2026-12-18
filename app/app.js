@@ -1395,6 +1395,28 @@ function forceTo(ti) {
   const live = scoreAll().filter((x) => !x.excluded);
   return live.findIndex((x) => x.p === DATA[ti]) + 1;
 }
+/* Doug, Friday 18 December 2026: "is there anyway to add a link for the town chosen?
+   ... you belong in Boischatel QC and I don't know anything about it". Wikipedia's
+   search jumps straight to the article on an exact "Town, Province" title; Maps shows it. */
+const PROV_NAME = { AB: 'Alberta', BC: 'British Columbia', MB: 'Manitoba', NB: 'New Brunswick',
+  NL: 'Newfoundland and Labrador', NS: 'Nova Scotia', NT: 'Northwest Territories', NU: 'Nunavut',
+  ON: 'Ontario', PE: 'Prince Edward Island', QC: 'Quebec', SK: 'Saskatchewan', YT: 'Yukon',
+  AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado',
+  CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia',
+  HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky',
+  LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota',
+  MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire',
+  NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota',
+  OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina',
+  SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia',
+  WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming' };
+function townLinks(p) {
+  const nm = p.name.replace(/\s*\([^)]*\)\s*$/, ''), full = `${nm}, ${PROV_NAME[p.prov] || p.prov}`;
+  const wiki = `https://en.wikipedia.org/wiki/Special:Search?go=Go&search=${encodeURIComponent(full)}`;
+  const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(full)}`;
+  return `<p class="v-learn"><a href="${wiki}" target="_blank" rel="noopener">\ud83d\udcd6 About ${esc(nm)}</a><a
+    href="${maps}" target="_blank" rel="noopener">\ud83d\uddfa\ufe0f Map</a></p>`;
+}
 function whereLine(p) {
   const d = p.prox ? p.prox.drive_min_to_big_city : null, c = p.prox ? p.prox.nearest_big_city : null;
   if (d == null || !c || d === 0) return '';
@@ -1711,6 +1733,7 @@ function verdict() {
         : shared ? 'is where they belong.'
         : guessFor ? `is where ${esc(guessFor)} belongs.`
         : 'is where you belong.'}</p>
+      ${townLinks(p)}
       <p class="v-line">${reasons.length ? `It gets ${you} ${listify(reasons)}.` : `It is the closest thing to what ${subj} asked for.`}
         ${against ? `<span class="cut">${You} give up ${against}.</span>` : ''}</p>
       <p class="v-score">Fit <b class="v-num">${Math.round(r.fit)}</b> out of 100${

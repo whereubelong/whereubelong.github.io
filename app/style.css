@@ -892,3 +892,9 @@ input[type=range]:focus-visible { outline: 2px solid var(--hot); outline-offset:
   .actionbar .ab-back { flex: 0 0 auto; padding: 0 1rem; background: var(--ink); border: 1px solid var(--rule-2); }
   .forwho { padding-bottom: 1.2rem; }
 }
+/* Doug, Friday 18 December 2026: learn about the town */
+.v-learn { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin: 0.7rem 0 0.2rem; }
+.v-learn a { font-size: var(--t-s); font-weight: 700; color: var(--signal); text-decoration: none;
+  border: 1px solid color-mix(in srgb, var(--signal) 35%, transparent); border-radius: 999px; padding: 0.45rem 0.85rem;
+  min-height: 40px; display: inline-flex; align-items: center; }
+.v-learn a:hover { background: color-mix(in srgb, var(--signal) 10%, transparent); }
