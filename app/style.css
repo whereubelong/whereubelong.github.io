@@ -908,3 +908,12 @@ input[type=range]:focus-visible { outline: 2px solid var(--hot); outline-offset:
 .v-learn a { gap: 0.4rem; }
 .v-link { margin-top: 1rem; line-height: 1.5; word-break: normal; overflow-wrap: anywhere; }
 .v-link b { font-weight: 600; color: var(--on-ink-2); }
+/* how much each pick counted (Roham, Saturday 19 December 2026) */
+.wbars { display: grid; gap: 0.75rem; margin: 0.2rem 0 0.9rem; }
+.wb { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.6rem; align-items: center; }
+.wb-k { font-weight: 700; color: var(--on-ink); font-size: var(--t-s); }
+.wb-p { font-weight: 700; color: var(--signal); font-variant-numeric: tabular-nums; }
+.wb-bar { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--rule); overflow: hidden; }
+.wb-bar i { display: block; height: 100%; background: var(--signal); border-radius: 4px; }
+.wb-n { grid-column: 1 / -1; font-size: var(--t-xs); color: var(--on-ink-3); }
+@media (max-width: 760px) { .sheet[data-screen="result"] .v-foot { padding-bottom: 6rem; } }

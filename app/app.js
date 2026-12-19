@@ -1417,6 +1417,22 @@ function townLinks(p) {
   return `<p class="v-learn"><a href="${wiki}" target="_blank" rel="noopener"><span aria-hidden="true">\ud83d\udcd6</span>About ${esc(nm)}</a><a
     href="${maps}" target="_blank" rel="noopener"><span aria-hidden="true">\ud83d\uddfa\ufe0f</span>Map</a></p>`;
 }
+/* Roham, Saturday 19 December 2026: show how much each pick counted, so the
+   weighting is on screen instead of taken on trust. Same numbers wOf() scores with. */
+function weightBars() {
+  const tot = picks.reduce((a, id) => a + wOf(id), 0); if (!tot) return '';
+  const rows = DEEP
+    ? pickedTopics().map((t) => { const ids = picks.filter((x) => topicOf(x) === t);
+        const w = ids.reduce((a, id) => a + wOf(id), 0);
+        const kept = ids.filter((id) => wOf(id) > 0).map((id) => (Q.find((q) => q.id === id) || {}).label);
+        const must = ids.filter((id) => state[id] === 'must').map((id) => (Q.find((q) => q.id === id) || {}).label);
+        return { label: t.label, w, note: kept.length === 1 && kept[0] === t.label && !must.length ? '' : kept.length ? listify(kept) + (must.length ? ` (must: ${listify(must)})` : '') : 'all skipped' }; })
+    : picks.map((id) => ({ label: (Q.find((q) => q.id === id) || {}).label, w: wOf(id), note: '' }));
+  return `<div class="wbars">${rows.map((r, i) => { const pc = Math.round(r.w / tot * 100);
+    return `<div class="wb"><span class="wb-k"><span class="q-rank">${i + 1}</span>${esc(r.label)}</span>
+      <span class="wb-p">${pc}%</span><span class="wb-bar"><i style="width:${pc}%"></i></span>
+      ${r.note ? `<span class="wb-n">${esc(r.note)}</span>` : ''}</div>`; }).join('')}</div>`;
+}
 function whereLine(p) {
   const d = p.prox ? p.prox.drive_min_to_big_city : null, c = p.prox ? p.prox.nearest_big_city : null;
   if (d == null || !c || d === 0) return '';
@@ -1815,6 +1831,7 @@ function verdict() {
       ${rows}
     </div>
     <div class="v-how"><span class="vh-t">How this was scored</span>
+      ${weightBars()}
       <ul>
         ${DEEP && pickedTopics().length > 1 ? `<li><b>${pickedTopics()[0].label}</b> counted most.
           You tapped it first. Each topic's weight is split across its questions.</li>`
