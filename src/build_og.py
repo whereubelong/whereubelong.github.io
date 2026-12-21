@@ -92,54 +92,40 @@ def build(cc, page, out_name):
     d.text((M, 76), 'WHERE U BELONG', font=F(reg, 26), fill=SIGNAL)
     d.text((M, 126), 'WHERE DO', font=F(big, 82), fill=STOCK)
     d.text((M, 214), 'YOU BELONG?', font=F(big, 82), fill=STOCK)
-    d.text((M, 336), 'Pick the five things that matter to you.', font=F(reg, 30), fill=ONINK2)
-    d.text((M, 378), 'Rank them. Every town re-sorts against', font=F(reg, 30), fill=ONINK2)
-    d.text((M, 420), 'your answer.', font=F(reg, 30), fill=ONINK2)
+    # same words as the landing screen, so the card and the page agree
+    d.text((M, 340), 'Tap what matters to you and see', font=F(reg, 32), fill=ONINK2)
+    d.text((M, 384), 'the town that fits you.', font=F(reg, 32), fill=ONINK2)
+    d.text((M, 480), '{:,} places in {}'.format(len(data), cfg['country']), font=F(reg, 30), fill=STOCK)
+    d.text((M, 522), 'Takes about a minute', font=F(reg, 28), fill=ONINK3)
 
-    n = len(data)
-    d.text((M, 494), '%s places in %s' % ('{:,}'.format(n), cfg['country']),
-           font=F(reg, 30), fill=STOCK)
-    d.text((M, 536), 'ranked on real data, not on a listicle', font=F(reg, 26), fill=ONINK3)
-
-    # the map, right half, clipped to its box exactly as the share card does: the
-    # Canadian sheet is fitted to the inhabited band so the arctic runs off the top
-    box_x, box_y, box_w, box_h = 640, 60, W - 640 - 40, H - 120
-    k = min(box_w / 1000.0, box_h / mapgeo['height'])
-    mw, mh = 1000 * k, mapgeo['height'] * k
-    ox, oy = box_x + (box_w - mw) / 2, box_y + (box_h - mh) / 2
-    # the same zone flood the app draws: nearest place wins each cell, so the
-    # preview is the product's own map rather than a decorative outline
-    lw, lh = int(mw) + 2, int(mh) + 2
-    layer = Image.new('RGB', (lw, lh), INK)
-    mask = Image.new('L', (lw, lh), 0)
-    md = ImageDraw.Draw(mask)
+    # the landing map: the whole outline (it runs above y=0 in Canada), every place
+    # as a dot, one pin with the question on it. Drawn at 3x and shrunk for clean edges.
+    box_x, box_y, box_w, box_h, S = 640, 50, W - 640 - 40, H - 100, 3
+    pts = [pt for rings in mapgeo['prov'].values() for rg in rings for pt in rg]
+    x0, x1 = min(q[0] for q in pts), max(q[0] for q in pts)
+    y0, y1 = min(q[1] for q in pts), max(q[1] for q in pts)
+    k = min(box_w / (x1 - x0), box_h / (y1 - y0)) * S
+    ox = (box_w * S - (x1 - x0) * k) / 2 - x0 * k
+    oy = (box_h * S - (y1 - y0) * k) / 2 - y0 * k
+    layer = Image.new('RGB', (box_w * S, box_h * S), INK)
+    ld = ImageDraw.Draw(layer)
     for rings in mapgeo['prov'].values():
         for rg in rings:
-            pts = [(px * k, py * k) for px, py in rg]
-            if len(pts) > 2:
-                md.polygon(pts, fill=255)
-    # coarse nearest-place field, then paste through the country mask
-    STEP = 3
-    pxs = [(p['x'] * k, p['y'] * k, i) for i, p in enumerate(data)]
-    band = [FIT[min(4, i * 5 // max(1, len(data)))] for i in range(len(data))]
-    from math import inf
-    buckets = {}
-    for bxp, byp, i in pxs:
-        buckets.setdefault((int(bxp // 40), int(byp // 40)), []).append((bxp, byp, i))
-    ld = ImageDraw.Draw(layer)
-    for yy in range(0, lh, STEP):
-        for xx in range(0, lw, STEP):
-            bb, bd = None, inf
-            for r in range(0, 5):
-                for by in range(int(yy // 40) - r, int(yy // 40) + r + 1):
-                    for bx in range(int(xx // 40) - r, int(xx // 40) + r + 1):
-                        for (bxp, byp, i) in buckets.get((bx, by), ()):
-                            dd = (bxp - xx) ** 2 + (byp - yy) ** 2
-                            if dd < bd: bd, bb = dd, i
-                if bb is not None and r: break
-            if bb is None: continue
-            ld.rectangle([xx, yy, xx + STEP, yy + STEP], fill=band[bb])
-    img.paste(layer, (int(ox), int(oy)), mask)
+            pg = [(px * k + ox, py * k + oy) for px, py in rg]
+            if len(pg) > 2:
+                ld.polygon(pg, fill=(226, 233, 244))
+                ld.line(pg + pg[:1], fill=(198, 208, 224), width=S)
+    live = [p for p in data if p.get('x') is not None and p.get('y') is not None]
+    r = 2.4 * S if len(live) < 1500 else 1.5 * S
+    for p in live:
+        cx, cy = p['x'] * k + ox, p['y'] * k + oy
+        ld.ellipse([cx - r, cy - r, cx + r, cy + r], fill=FIT[1])
+    med = lambda a: sorted(a)[len(a) // 2]
+    cx, cy, R = med([p['x'] for p in live]) * k + ox, med([p['y'] for p in live]) * k + oy, 34 * S
+    ld.polygon([(cx, cy), (cx - R * .62, cy - R * 1.25), (cx + R * .62, cy - R * 1.25)], fill=SIGNAL)
+    ld.ellipse([cx - R, cy - R * 2.6, cx + R, cy - R * .6], fill=SIGNAL)
+    ld.text((cx, cy - R * 1.6), '?', font=F(big, int(R * 1.4)), fill=(255, 255, 255), anchor='mm')
+    img.paste(layer.resize((box_w, box_h), Image.LANCZOS), (box_x, box_y))
 
     path = D(out_name)
     img.save(path, 'PNG', optimize=True)

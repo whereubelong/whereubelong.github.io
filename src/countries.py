@@ -56,12 +56,11 @@ CA = dict(
     meta_sources=('Environment Canada climate normals, wildfire smoke modelling, 2021 Census, '
                   '2025 election results, and what residents say.'),
     find_hint='Find a place, like Goderich\u2026',
-    og_title='Where U Belong \u2014 Canada',
+    og_title='Find the town in Canada that fits you',
     og_url='https://whereubelong.github.io/canada/',
-    og_image='https://whereubelong.github.io/og-canada.png',   # absolute: crawlers reject relative
+    og_image='https://whereubelong.github.io/og-canada.png?v=2',   # absolute: crawlers reject relative
 
-    og_desc=('Pick the five things that matter to you, rank them, and 710 Canadian cities and '
-             'towns re-sort against your answer.'),
+    og_desc='Tap what matters to you and see which of 710 places in Canada fits you best. Takes about a minute.',
 )
 
 # ---- United States ----------------------------------------------------------
@@ -107,12 +106,11 @@ US = dict(
     meta_sources=('NOAA climate normals, fire-attributed wildfire smoke modelling, the American '
                   'Community Survey, and the 2024 election result.'),
     find_hint='Find a place, like Kalamazoo\u2026',
-    og_title='Where U Belong \u2014 the USA',
+    og_title='Find the American town that fits you',
     og_url='https://whereubelong.github.io/',
-    og_image='https://whereubelong.github.io/og-us.png',
+    og_image='https://whereubelong.github.io/og-us.png?v=2',
 
-    og_desc=('Pick the five things that matter to you, rank them, and 4,197 American cities and '
-             'towns re-sort against your answer.'),
+    og_desc='Tap what matters to you and see which of 4,197 places in the United States fits you best. Takes about a minute.',
 )
 
 BY_CC = {'CA': CA, 'US': US}
