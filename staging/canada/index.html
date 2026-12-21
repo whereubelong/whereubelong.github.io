@@ -2565,9 +2565,17 @@ const PROV_NAME = { AB: 'Alberta', BC: 'British Columbia', MB: 'Manitoba', NB: '
   OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina',
   SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia',
   WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming' };
+// towns whose plain "Town, Province" title is a disambiguation page or has no article
+const WIKI = { 'Bedford, QC': 'Bedford, Quebec (city)', 'Valcourt, QC': 'Valcourt (town)',
+  'Notre-Dame-du-Bon-Conseil, QC': 'Notre-Dame-du-Bon-Conseil, Quebec (village)',
+  'Greater Sudbury / Grand Sudbury, ON': 'Greater Sudbury',
+  'Langley (City), BC': 'Langley, British Columbia (city)',
+  'Langley (District), BC': 'Langley, British Columbia (district municipality)',
+  'North Vancouver (City), BC': 'North Vancouver (city)',
+  'North Vancouver (District), BC': 'North Vancouver (district municipality)' };
 function townLinks(p) {
   const nm = p.name.replace(/\s*\([^)]*\)\s*$/, ''), full = `${nm}, ${PROV_NAME[p.prov] || p.prov}`;
-  const wiki = `https://en.wikipedia.org/wiki/Special:Search?go=Go&search=${encodeURIComponent(full)}`;
+  const wiki = `https://en.wikipedia.org/wiki/Special:Search?go=Go&search=${encodeURIComponent(WIKI[`${p.name}, ${p.prov}`] || full)}`;
   const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(full)}`;
   return `<p class="v-learn"><a href="${wiki}" target="_blank" rel="noopener"><span aria-hidden="true">\ud83d\udcd6</span>About ${esc(nm)}</a><a
     href="${maps}" target="_blank" rel="noopener"><span aria-hidden="true">\ud83d\uddfa\ufe0f</span>Map</a></p>`;
